@@ -50,6 +50,8 @@ export const UNTESTED: { command: string; option?: string; reason: string }[] = 
     reason:
       "starts a detached `mcp serve --http` from the built entry; cli-core tests mcpServerCommand, and the background run was checked by hand against dist/",
   },
+  { command: "meetings sync", option: "--query", reason: SHARED_MEETINGS },
+  { command: "meetings sync", option: "--meeting", reason: SHARED_MEETINGS },
   { command: "meetings list", option: "--limit", reason: SHARED_MEETINGS },
   { command: "meetings list", option: "--page", reason: SHARED_MEETINGS },
   { command: "meetings show", reason: SHARED_MEETINGS },
