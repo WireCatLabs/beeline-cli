@@ -1,5 +1,9 @@
 {
   "session status": "read",
   "session list": "read",
-  "meetings transcribe": "read"
+  "meetings transcribe": "read",
+  "store info": "read",
+  "store recover": "read",
+  "store recover run": "write",
+  "store migrate": "write"
 }

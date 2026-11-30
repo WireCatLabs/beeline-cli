@@ -832,6 +832,57 @@ beeline config repair [options]
 
 **Example:** `beeline config repair`, `beeline config repair --dry-run`
 
+## `beeline store`
+
+the shared local store every WireCat tool reads
+
+### `beeline store info`
+
+the store file: where it is, its size, its schema against the one this tool speaks, which tools used it and how many rows it holds, by provider, chat kind, account, year (UTC) and attachment kind, over every account; changes nothing
+
+```sh
+beeline store info
+```
+
+**Returns:** store info — path, exists, schema, opens, error, bytes, journal_mode, pages, and 12 more; every field: beeline commands info store info
+
+**Example:** `beeline personal store info --json`
+
+### `beeline store recover`
+
+check every page and search index of the store, say what is damaged, what it means and the commands that recover it; changes nothing
+
+#### `beeline store recover run`
+
+copy every readable row into a new file with the sqlite3 program, rebuild the search indexes, mentions and vector index, check it, and put it in place of the store; the damaged file is kept beside it. Refuses while a WireCat timer or process has the store
+
+**Changes something on this computer only.**
+
+```sh
+beeline store recover run
+```
+
+**Example:** `beeline personal store recover run`
+
+### `beeline store migrate`
+
+bring the store up to this build's schema, then normalize, index and stem the messages and notes stored before it
+
+**Changes something on this computer only.**
+
+```sh
+beeline store migrate [options]
+```
+
+| Option | What it does |
+|---|---|
+| `--no-backup` | migrate even when no rollback copy can be written; older tools then cannot open the store again. |
+| `--json` | print JSON; --json=id,title keeps only those fields. |
+
+**Returns:** store migration — path, exists, from, to, normalized, indexed, terms, stemmed, and 2 more; every field: beeline commands info store migrate
+
+**Example:** `beeline personal store migrate --json`
+
 ## `beeline runs`
 
 recorded runs — what this tool did, and when
