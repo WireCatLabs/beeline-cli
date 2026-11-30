@@ -266,7 +266,7 @@
         "search",
         "meetings"
       ],
-      "summary": "find words in stored meetings, indexing new ones first",
+      "summary": "find words in stored meetings",
       "effects": {
         "remote": "none",
         "local": "read"
