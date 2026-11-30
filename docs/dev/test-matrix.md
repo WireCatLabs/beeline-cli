@@ -7,7 +7,7 @@ ran it · ⛔ not tested offline, with the reason and where it is checked instea
 Measured from the test run (`coverage/argv.jsonl`), not searched for — see
 [TESTING.md](TESTING.md) for how, and for the states and failures that cut across commands.
 
-**82 ✅ · 66 ⛔ · 0 ❌** — 50 commands, 98 options.
+**85 ✅ · 69 ⛔ · 0 ❌** — 54 commands, 100 options.
 
 | Command | Option | | Note |
 |---|---|---|---|
@@ -131,6 +131,12 @@ Measured from the test run (`coverage/argv.jsonl`), not searched for — see
 | `config migrate` |  | ⛔ | cli-core's shared command or flag, tested in cli-core; beeline adds nothing to it |
 | `config repair` |  | ⛔ | cli-core's shared command or flag, tested in cli-core; beeline adds nothing to it |
 | `config repair` | `--dry-run` | ⛔ | cli-core's shared command or flag, tested in cli-core; beeline adds nothing to it |
+| `store info` |  | ✅ |  |
+| `store recover` |  | ⛔ | cli-core's shared command or flag, tested in cli-core; beeline adds nothing to it |
+| `store recover run` |  | ⛔ | cli-core's shared command or flag, tested in cli-core; beeline adds nothing to it |
+| `store migrate` |  | ✅ |  |
+| `store migrate` | `--no-backup` | ⛔ | cli-core's shared command or flag, tested in cli-core; beeline adds nothing to it |
+| `store migrate` | `--json` | ✅ |  |
 | `runs list` |  | ✅ |  |
 | `runs list` | `--limit` | ✅ |  |
 | `runs list` | `--page` | ✅ |  |

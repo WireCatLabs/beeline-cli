@@ -53,6 +53,8 @@ const pathOf = (command: Command): string[] =>
   command.parent?.parent ? [...pathOf(command.parent), command.name()] : [command.name()]
 const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value)
+/** The commands that save calls in bulk; each builds the search indexes to the end before the store closes. */
+const INDEXED_AFTER = new Set(["meetings sync", "meetings transcribe"])
 const LIST_KEYS = new Set(["items", "page", "limit", "hasMore", "meta"])
 const ITEM_KEYS = new Set(["item", "missing", "meta"])
 
@@ -263,6 +265,11 @@ export const meetingsMount = () => {
       })
       // WC-LIFE-4: a close that fails can change the answer, so the store closes before anything is printed.
       program.hook("postAction", async () => {
+        // A store's close indexes for 1 s only, and a search never indexes: what a big sync saved would wait.
+        if (opened && action && INDEXED_AFTER.has(pathOf(action).join(" "))) {
+          const signal = environmentOf(action).signal
+          await opened.store.searchIndex.upkeep({ until: () => signal?.aborted === true }).catch(() => undefined)
+        }
         await opened?.close()
         for (const answer of answers.splice(0)) answer()
       })

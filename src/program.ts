@@ -19,7 +19,9 @@ import {
   run as runShared,
   runsCommand,
   setupCommand,
+  sharedStoreCommand,
   skillCommand,
+  storeMigrateCommand,
   upgradeCommand,
 } from "@wirecat/cli-core"
 import type { Command } from "commander"
@@ -92,6 +94,9 @@ export const definition = (): ProgramDefinition => {
         install: (argv) => update.runUpdate(argv, {}),
       })),
       configCommand(IDENTITY, configuration),
+      sharedStoreCommand(IDENTITY).addCommand(
+        storeMigrateCommand({ app: IDENTITY }).option("--json", "print JSON; --json=id,title keeps only those fields"),
+      ),
       runsCommand(IDENTITY),
       appCompleteCommand(IDENTITY, configuration),
     ],
