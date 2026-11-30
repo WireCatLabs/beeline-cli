@@ -1,6 +1,7 @@
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { resolvePaths } from "@wirecat/cli-base"
+import { annotate } from "@wirecat/cli-base/commands"
 import {
   appCompleteCommand,
   appDoctorCommand,
@@ -11,7 +12,9 @@ import {
   createProgram as createSharedProgram,
   type FirstScreen,
   guideCommand,
+  hasSharedContract,
   outputFor,
+  overrideSharedContract,
   ProfileTokenStore,
   type ProgramDefinition,
   type ProgramOptions,
@@ -55,6 +58,21 @@ const mcpCommand = () =>
       new ProfileTokenStore({ app: IDENTITY, env, ...(keyring ? { keyring } : {}) }).signedIn(profile),
   })
 
+/** cli-core's shared `store` group with `store migrate`, the step a search names for calls not indexed yet. */
+const storeCommand = (): Command => {
+  const store = sharedStoreCommand(IDENTITY).addCommand(
+    storeMigrateCommand({ app: IDENTITY }).option("--json", "print JSON; --json=id,title keeps only those fields"),
+  )
+  for (const leaf of store.commands.filter((one) => ["info", "migrate"].includes(one.name()))) {
+    const change = (one: Command) => {
+      annotate(one, { examples: [`${IDENTITY.command} store ${one.name()} --json`] })
+    }
+    if (hasSharedContract(leaf)) overrideSharedContract(leaf, "beeline's examples name its own command.", change)
+    else change(leaf)
+  }
+  return store
+}
+
 const FIRST_SCREEN: FirstScreen = {
   pitch: "Beeline Cloud PBX calls in a local store: transcribe them on this computer, then read and search offline.",
   can: [
@@ -94,9 +112,7 @@ export const definition = (): ProgramDefinition => {
         install: (argv) => update.runUpdate(argv, {}),
       })),
       configCommand(IDENTITY, configuration),
-      sharedStoreCommand(IDENTITY).addCommand(
-        storeMigrateCommand({ app: IDENTITY }).option("--json", "print JSON; --json=id,title keeps only those fields"),
-      ),
+      storeCommand(),
       runsCommand(IDENTITY),
       appCompleteCommand(IDENTITY, configuration),
     ],

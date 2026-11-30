@@ -846,7 +846,7 @@ beeline store info
 
 **Returns:** store info — path, exists, schema, opens, error, bytes, journal_mode, pages, and 12 more; every field: beeline commands info store info
 
-**Example:** `beeline personal store info`
+**Example:** `beeline personal store info --json`
 
 ### `beeline store recover`
 
@@ -881,7 +881,7 @@ beeline store migrate [options]
 
 **Returns:** store migration — path, exists, from, to, normalized, indexed, terms, stemmed, and 2 more; every field: beeline commands info store migrate
 
-**Example:** `beeline personal store migrate`
+**Example:** `beeline personal store migrate --json`
 
 ## `beeline runs`
 
