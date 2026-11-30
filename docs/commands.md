@@ -410,7 +410,7 @@ search the stored resources
 
 ### `beeline search meetings`
 
-find words in stored meetings, indexing new ones first
+find words in stored meetings
 
 ```sh
 beeline search meetings <query> [options]

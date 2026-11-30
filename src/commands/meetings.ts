@@ -23,7 +23,6 @@ import {
   pagingOf,
   parseMeetingReference,
   type RunOptions,
-  readOnlyLockOf,
   readsOverMcp,
   refuseOffline,
   renderAnswer,
@@ -43,7 +42,6 @@ interface Opened {
   store: MessageStore
   accountId: number
   profile: string
-  indexes: boolean
   env: NodeJS.ProcessEnv
   api: () => BeelineApi
   source: () => MeetingSource
@@ -202,8 +200,8 @@ export const meetingsMount = () => {
       addMeetingSearchCommand(holder, {
         search: async (query, request) => {
           const { searchMeetingHits } = await import("@wirecat/cli-core")
-          const { store, accountId, indexes } = need()
-          return searchMeetingHits(store, query, { ...request, accountId }, { refreshIndex: indexes })
+          const { store, accountId } = need()
+          return searchMeetingHits(store, query, { ...request, accountId })
         },
         signal: () => (action ? environmentOf(action).signal : undefined),
         pagingOf,
@@ -280,11 +278,9 @@ export const meetingsMount = () => {
         import("../beeline.js"),
         import("../call-source.js"),
       ])
-      // A command whose only write is a file (`meetings export --output`) leaves the store as it was. A search first
-      // brings the transcripts' word index up to date, which writes, so it opens the store for writing unless locked.
-      const indexes = pathOf(at).join(" ") === "search meetings" && readOnlyLockOf(IDENTITY, env) === undefined
-      const reads = !indexes && (metaOf(at).effects?.local === "read" || (readsOverMcp(at) && !fetchesOnly(at)))
-      // A read, and a search's index refresh, save no account: a mistyped profile leaves no trace in the store.
+      // A command whose only write is a file (`meetings export --output`) leaves the store as it was.
+      const reads = metaOf(at).effects?.local === "read" || (readsOverMcp(at) && !fetchesOnly(at))
+      // A read saves no account: a mistyped profile leaves no trace in the store.
       const { store, accountId } = await openProfileStore({
         app: IDENTITY,
         env,
@@ -293,7 +289,7 @@ export const meetingsMount = () => {
         provider: PROVIDER.name,
         open: openBeelineStore,
         name: profile,
-        saves: !reads && !indexes,
+        saves: !reads,
       })
       let closed: Promise<void> | undefined
       const close = () => (closed ??= store.close())
@@ -320,7 +316,6 @@ export const meetingsMount = () => {
         store,
         accountId,
         profile,
-        indexes,
         env,
         close,
         api: signedIn,
