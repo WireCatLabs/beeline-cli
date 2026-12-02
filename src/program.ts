@@ -80,6 +80,8 @@ const FIRST_SCREEN: FirstScreen = {
     { command: "meetings transcribe", does: "turn new calls into manager and client dialogues, locally" },
     { command: 'meetings list "duration_ms>=60000"', does: "the calls of a minute or more, newest first" },
     { command: "meetings transcript <meeting>", does: "one call as a dialogue" },
+    { command: 'search meetings "доставка" --since-time 7d', does: "the week's calls where those words were said" },
+    { command: 'search meetings "from:Клиент скидка"', does: "what clients said, one side of the dialogue" },
     { command: "mcp serve", does: "the calls for an agent, within the profile's permissions" },
   ],
   start: `${IDENTITY.command} work session start`,
