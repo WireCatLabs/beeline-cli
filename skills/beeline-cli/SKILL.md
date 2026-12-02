@@ -1,6 +1,10 @@
 ---
 name: beeline-cli
-description: Use beeline, the WireCat CLI for Beeline Cloud PBX call recordings, from an agent — sync and transcribe calls on this computer, find one by words, side or time, read it as a dialogue, with the owner's profile and JSON answers. Use when a task needs the company's recorded calls, their transcripts or the people on them.
+description: >-
+  Beeline Cloud PBX call recordings through beeline, with the owner's profile: sync calls, transcribe them on this
+  computer and link their clients to Bitrix24 contacts. To find what a client or a manager said on a call (even when
+  the question names Beeline), start with `wcat search all`; beeline's own search and reads are the fallback when
+  wcat is not installed.
 ---
 
 # beeline — Beeline Cloud PBX calls in the local store
@@ -10,8 +14,8 @@ them offline.
 
 > **Search with wcat first.** `wcat search all '<a few words>'` searches this tool's data together with mail,
 > chats, notes and every other source; read a hit with what it prints. Use `beeline` to bring calls in
-> (`meetings sync`, `meetings transcribe`) and to read one call as a dialogue. `beeline`'s own search is the
-> fallback when `wcat` is not installed (`command -v wcat` prints nothing).
+> (`meetings sync`, `meetings transcribe`) and to read one call as a dialogue. `beeline`'s own search and reads
+> are the fallback when `wcat` is not installed (`command -v wcat` prints nothing).
 
 ## The profile
 
@@ -22,9 +26,10 @@ without one, a command stops and lists the profiles: ask the owner.
 
 1. `beeline work meetings sync --json`: copy the calls since the last sync.
 2. `beeline work meetings transcribe --json`: turn new calls into manager and client dialogues, here.
-3. A list: `beeline work meetings list "duration_ms>=60000" --json`, newest first.
-4. By words: `beeline work search meetings "доставка" --since-time 7d --json`; `from:Клиент` or `from:Менеджер`
-   narrows a search to one side.
+3. By words: `wcat search all '<a few key words>' --compact`; read a hit with what it prints. Without wcat:
+   `beeline work search meetings "доставка" --since-time 7d --json`; `from:Клиент` or `from:Менеджер` narrows it to
+   one side.
+4. A list: `beeline work meetings list "duration_ms>=60000" --json`, newest first.
 5. One call: `beeline work meetings transcript <id or ref> --json`.
 
 - A meeting is one phone call. Its title carries the direction, the manager and the client's phone:
