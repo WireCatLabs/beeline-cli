@@ -5,30 +5,32 @@ Usage: beeline <profile> <command> [options]
 Account commands start with your profile, a name you choose; none is ever assumed.
 
 What you can do:
-  meetings sync                       copy the recorded calls since the last sync
-  meetings transcribe                 turn new calls into manager and client dialogues, locally
-  meetings list "duration_ms>=60000"  the calls of a minute or more, newest first
-  meetings transcript <meeting>       one call as a dialogue
-  mcp serve                           the calls for an agent, within the profile's permissions
+  meetings sync                               copy the recorded calls since the last sync
+  meetings transcribe                         turn new calls into manager and client dialogues, locally
+  meetings list "duration_ms>=60000"          the calls of a minute or more, newest first
+  meetings transcript <meeting>               one call as a dialogue
+  search meetings "доставка" --since-time 7d  the week's calls where those words were said
+  search meetings "from:Клиент скидка"        what clients said, one side of the dialogue
+  mcp serve                                   the calls for an agent, within the profile's permissions
 
 Works with:
-  tg                                  Telegram in the same local store: search, review and tasks offline
-  max                                 MAX in the same local store: search, review and tasks offline
-  wa                                  WhatsApp in the same local store: search, review and tasks offline
-  zm                                  Zoom meetings: transcripts and summaries, searchable with your other WireCat data
-  drive                               Google Drive and Docs as local text, searchable with your other WireCat data
-  gcal                                Google Calendar events, searchable with your other WireCat data
-  wcat context <person>               one person across messengers, mail, notes and meetings
-  files                               notes folders, Obsidian vaults, PDF and Word files, searchable with your other WireCat data
-  mail                                IMAP mail in the same local store: search your mailbox offline, next to your other WireCat data
-  b24                                 Bitrix24 CRM: deals, leads and pipelines, searchable with your other WireCat data
-  amo                                 amoCRM and Kommo: deals, contacts and companies, searchable with your other WireCat data
-  attio                               Attio CRM: deals, people and companies, searchable with your other WireCat data
-  pbx                                 Asterisk PBX calls and recordings, searchable with your other WireCat data
-  notion                              Notion pages and databases as local text, searchable with your other WireCat data
-  ydisk                               Yandex Disk folders as local text, searchable with your other WireCat data
-  wordpress                           WordPress posts and pages, searchable with your other WireCat data
-  linear                              Linear issues and projects, searchable with your other WireCat data
+  tg                                          Telegram in the same local store: search, review and tasks offline
+  max                                         MAX in the same local store: search, review and tasks offline
+  wa                                          WhatsApp in the same local store: search, review and tasks offline
+  zm                                          Zoom meetings: transcripts and summaries, searchable with your other WireCat data
+  drive                                       Google Drive and Docs as local text, searchable with your other WireCat data
+  gcal                                        Google Calendar events, searchable with your other WireCat data
+  wcat context <person>                       one person across messengers, mail, notes and meetings
+  files                                       notes folders, Obsidian vaults, PDF and Word files, searchable with your other WireCat data
+  mail                                        IMAP mail in the same local store: search your mailbox offline, next to your other WireCat data
+  b24                                         Bitrix24 CRM: deals, leads and pipelines, searchable with your other WireCat data
+  amo                                         amoCRM and Kommo: deals, contacts and companies, searchable with your other WireCat data
+  attio                                       Attio CRM: deals, people and companies, searchable with your other WireCat data
+  pbx                                         Asterisk PBX calls and recordings, searchable with your other WireCat data
+  notion                                      Notion pages and databases as local text, searchable with your other WireCat data
+  ydisk                                       Yandex Disk folders as local text, searchable with your other WireCat data
+  wordpress                                   WordPress posts and pages, searchable with your other WireCat data
+  linear                                      Linear issues and projects, searchable with your other WireCat data
 
 Start here:   beeline work session start  (any profile name works)
               beeline session list        your profiles and their logged-in accounts
