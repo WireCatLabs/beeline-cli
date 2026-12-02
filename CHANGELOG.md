@@ -2,6 +2,22 @@
 
 Notable changes to `@wirecat/beeline-cli`. One section per version, newest first.
 
+## 0.11.1 — 02.12.2026
+
+### Fixed
+
+- **Times show in your own time zone, with the offset** (cli-core 3.9.0, was 3.6.1; cli-base 3.2.1, was 2.1.0). A call that started at 00:30
+  in Madrid read as the day before in UTC. Text lines now print `2026-01-15 00:30 +01:00`, and a `--compact` row
+  prints the whole date with its year, `2026-06-10 14:33 +02:00`, not `06-10 12:33`. A `--json` answer keeps every
+  UTC field and adds `<field>_local` beside it, such as `started_at_local`, with the zone in `meta.timezone`.
+- **`beeline --help` points agents to the skill right under the usage** and drops the 17-line "Works with" list for
+  one `wcat search all` line and `wcat --help`. A search with more hits and no next page says
+  `# more: change the words`, not `raise --limit`.
+- **The agent skill sends searches to `wcat` first and gives the usual read in five steps.** It says
+  `wcat search all` searches the calls together with mail, chats and notes, and keeps `beeline` for copying,
+  transcribing and reading calls. It no longer points an agent at the whole `commands --json` tree.
+- **`beeline --help` shows two searches among what you can do:** the week's calls by words, and what clients said.
+
 ## 0.11.0 — 30.11.2026
 
 ### Added
