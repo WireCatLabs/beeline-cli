@@ -11,7 +11,7 @@ support request.
 | The settings file does not read | `doctor` lists every problem in the file under `config.issues`. Run the `config unset` each one gives, or fix the file by hand. |
 | `doctor` lists `files.problems` | Other users of the computer can read `config.json` or enter its folder. Run each `chmod` that `doctor` prints after "to make it private:". `doctor` never changes a file mode itself. |
 | `meetings transcribe` lists a call as failed | Each entry names the engine, the reason and `fix`, the command to run. `audio.needs-ffmpeg`: install ffmpeg. `transcription.too-large`: `beeline work config set transcribe_engine local`. |
-| `auth.failed` or `transcription.no-key` from `meetings transcribe` | The profile transcribes with your own service and its key is missing or refused. Store it with the `wcat models ai set openai … --secret-stdin` the error names, or go back to the local model: `beeline work config set transcribe_engine local`. |
+| `auth.failed` or `transcription.no-key` from `meetings transcribe` | The profile transcribes with your own service and its key is missing or refused. Store it with the `wcat models ai keys set <address>` the error names, or go back to the local model: `beeline work config set transcribe_engine local`. |
 | `transcription.quota-exhausted` | The service's account has no credit left. Top it up, or `beeline work config set transcribe_engine local`. |
 | A write is refused | The profile's permissions or `BEELINE_READ_ONLY` stop it; see [settings](configuration.md#permissions). |
 
