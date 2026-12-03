@@ -4,6 +4,19 @@ Notable changes to `@wirecat/beeline-cli`. One section per version, newest first
 
 ## 0.11.1 — 02.12.2026
 
+### Added
+
+- **`meetings transcribe` can use your own transcription service.** `beeline <profile> config set transcribe_engine
+  openai` sends each call's speech to OpenAI or to the OpenAI-compatible address of WireCat's shared AI model, with
+  `transcribe_model` for its speech model; `local`, the default, keeps everything on this computer. The key is the one
+  `wcat models ai set` keeps in the system keyring. It is the same setting Asterisk has; see
+  [Settings](docs/configuration.md#transcription).
+- **A call that fails to transcribe says what to do.** Each `failed` entry now carries `engine` and `fix`: the
+  service or local model that heard it, and the exact command that fixes the cause, or `null` when no command can. A
+  refused key, no credit left, an unknown model or a service out of reach would refuse every call, so the run stops
+  there with `stopped: true`, that call listed last. `transcribe_engine` and `transcribe_model` are the owner's: an
+  agent that changes them is refused.
+
 ### Fixed
 
 - **Times show in your own time zone, with the offset** (cli-core 3.9.0, was 3.6.1; cli-base 3.2.1, was 2.1.0). A call that started at 00:30
@@ -17,6 +30,10 @@ Notable changes to `@wirecat/beeline-cli`. One section per version, newest first
   `wcat search all` searches the calls together with mail, chats and notes, and keeps `beeline` for copying,
   transcribing and reading calls. It no longer points an agent at the whole `commands --json` tree.
 - **`beeline --help` shows two searches among what you can do:** the week's calls by words, and what clients said.
+- **The skill sends "what was said on a call" to `wcat` first.** An agent picks one skill by its description, and the
+  old one claimed every question about the company's recorded calls for `beeline`. The description now keeps
+  `beeline` for syncing and transcribing calls, and sends finding what a client or a manager said to
+  `wcat search all`. `beeline`'s own search and reads stay the fallback without wcat.
 
 ## 0.11.0 — 30.11.2026
 
