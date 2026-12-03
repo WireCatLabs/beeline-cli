@@ -12,7 +12,8 @@ permissions. A gap in cli-core is fixed in cli-core.
   `changes/<branch>.md` (lower case, `/` as `-`) with one or more of the changelog's `###` headings and the entries
   under them, links relative to `changes/`. Every open pull request edits the same lines under `## Unreleased` and
   conflicts at each merge. `pnpm docs:check` checks the fragments; `bin/release` collects them into the version's
-  section, so a fragment with `Added` needs a minor release.
+  section, so a fragment with `Changed — may break callers` or `Removed` needs a minor release; `Added` and `Fixed`
+  need a patch (`WC-REL-7`).
 - **`README.ru.md` is the one Russian page.** This narrows the handbook's
   [WC-DOC-13](node_modules/@wirecat/cli-base/docs/standards/docs.md): beeline's users read Russian, so the onboarding
   page has a Russian copy. Every other page stays English; a change to the onboarding in `README.md` changes
