@@ -31,7 +31,7 @@ export const DESKTOP: ManifestIdentity & { hosts: readonly string[] } = {
   },
   // api.openai.com only with transcribe_engine openai (the profile's or wcat's shared one), through cli-core's speech.
   hosts: ["cloudpbx.beeline.ru", "api.openai.com"],
-  userHosts: "your own OpenAI-compatible transcription service, when transcribe_engine is openai",
+  userHosts: "the transcription service you chose, when transcribe_engine is openai",
 }
 
 export const SKILL = new URL("../skills/beeline-cli/SKILL.md", import.meta.url)
