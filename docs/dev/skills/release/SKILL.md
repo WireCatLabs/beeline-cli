@@ -34,7 +34,7 @@ runs `bin/release`. Release a batch of changes, not every merge.
      manifest;
    - `pnpm install --frozen-lockfile`;
    - raises the version: dates the changelog section, collects `changes/` into it, picks the level its headings need
-     (before `1.0.0` an `Added`, `Changed — may break callers` or `Removed` raises the minor, else the patch;
+     (`Changed — may break callers` or `Removed` raises the minor, anything else the patch, `WC-REL-7`;
      `scripts/version-level.ts`), and runs `pnpm version:sync`. A version raised and dated by hand is kept;
    - `pnpm build`, then the read-only live check of Beeline on that build, in a throwaway home, store and XDG folders,
      with `DBUS_SESSION_BUS_ADDRESS=disabled:` on the beeline runs only (`WC-TEST-18`): session, a week's sync, a

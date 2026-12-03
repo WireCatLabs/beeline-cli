@@ -14,12 +14,9 @@ const raised = (from: string, to: string): Level => {
   return y !== b ? "minor" : "patch"
 }
 
-// Before 1.0.0 the minor carries what a major would; a fix-only release is the only patch.
-const needed = (version: string, section: string): Level => {
-  const breaks = /^### (Changed — may break callers|Removed)$/m.test(section)
-  if (breaks) return (parse(version)[0] ?? 0) >= 1 ? "major" : "minor"
-  return /^### Added$/m.test(section) ? "minor" : "patch"
-}
+// WC-REL-7: a break raises the minor and anything else the patch; only the owner picks a major.
+const needed = (section: string): Level =>
+  /^### (Changed — may break callers|Removed)$/m.test(section) ? "minor" : "patch"
 
 const raise = (from: string, level: Level) => {
   const [a = 0, b = 0, c = 0] = parse(from)
@@ -43,14 +40,14 @@ const sections = (changelog: string) => {
 export const nextVersion = (changelog: string, next: string): string => {
   const parts = sections(changelog)
   if (!parts) return next
-  return later(next, raise(parts.previous, needed(next, parts.section)))
+  return later(next, raise(parts.previous, needed(parts.section)))
 }
 
 export const versionLevelProblem = (changelog: string): string | undefined => {
   const parts = sections(changelog)
   if (!parts?.version || !/^\d+\.\d+\.\d+$/.test(parts.version)) return undefined
   const { version, previous, section } = parts
-  const want = needed(version, section)
+  const want = needed(section)
   const got = raised(previous, version)
   if (LEVELS.indexOf(got) >= LEVELS.indexOf(want)) return undefined
   return `${version} raises the ${got} version over ${previous}, but its changelog needs a ${want} release`
