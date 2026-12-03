@@ -98,7 +98,8 @@ export const transcribeCommand = (deps: TranscribeDeps): Command => {
     .summary("turn call recordings into manager and client dialogues")
     .description(
       "download each call's recording and recognize the manager and the client with a local speech model; a " +
-        "profile with transcribe_engine openai sends the speech to that service instead, and the run says so first",
+        "transcribe_engine openai (the profile's, or wcat models speech for every tool) sends the speech to that " +
+        "service instead, and the run says so first",
     )
     .argument("[query...]", `field:value terms that pick the calls (default ${DEFAULT_QUERY}) — the fields are below`)
     .addHelpText(

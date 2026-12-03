@@ -29,9 +29,9 @@ export const DESKTOP: ManifestIdentity & { hosts: readonly string[] } = {
     asks: "A Beeline Cloud PBX API token, from the cabinet at cloudpbx.beeline.ru: Услуги → Интеграции → Интеграция по API.",
     methods: [{ id: "token", label: "API token", words: ["{profile}", "session", "start", "--json"], stdin: true }],
   },
-  // api.openai.com only when a profile sets transcribe_engine openai, through cli-core's speech code.
+  // api.openai.com only with transcribe_engine openai (the profile's or wcat's shared one), through cli-core's speech.
   hosts: ["cloudpbx.beeline.ru", "api.openai.com"],
-  userHosts: "your own OpenAI-compatible transcription service, when a profile sets transcribe_engine openai",
+  userHosts: "your own OpenAI-compatible transcription service, when transcribe_engine is openai",
 }
 
 export const SKILL = new URL("../skills/beeline-cli/SKILL.md", import.meta.url)

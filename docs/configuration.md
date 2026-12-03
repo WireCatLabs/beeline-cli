@@ -27,25 +27,36 @@ dropped once transcribed. A file kept before stays until you delete it.
 
 ## Transcription
 
-`transcribe_engine` decides who turns a call's speech into text for `meetings transcribe`. It is `local` unless you set
-it on the profile: a speech model on this computer, and nothing leaves it. `openai` sends the speech to your own
+`transcribe_engine` decides who turns a call's speech into text for `meetings transcribe`. It is `local` unless you
+choose otherwise: a speech model on this computer, and nothing leaves it. `openai` sends the speech to your own
 OpenAI-compatible transcription service instead, and `transcribe_model` names its speech model (`gpt-transcribe` when
-not set). A setting in `defaults` does not turn it on; only the profile's own does.
+not set). A setting in `defaults` does not turn it on.
+
+You choose it once for every WireCat tool with `wcat models speech set`, or for one profile here. A profile's own
+`transcribe_engine`, `transcribe_model` or `transcribe_url` wins over the shared setting, one by one; each it leaves
+unset comes from the shared one:
+
+```sh
+wcat models speech set openai --base-url https://speech.example.com/v1   # every tool
+wcat models speech show
+wcat models speech set local                                             # back to this computer, every tool
+```
 
 ```sh
 beeline work config set transcribe_engine openai
 beeline work config set transcribe_model gpt-transcribe        # optional
+beeline work config set transcribe_url https://speech.example.com/v1   # optional; your own service
 beeline work config set transcribe_engine local                # back to this computer
 ```
 
-The service is OpenAI's own, or the address of WireCat's shared AI model when it is set to an OpenAI-compatible one.
-Its key is kept in your system keyring once, for every WireCat tool, and never in `config.json`.
-`wcat models ai keys set <address>` stores it for that address and leaves WireCat's shared AI model as it is. To use
-your own service, point the shared AI model at it:
+The service is the profile's `transcribe_url` (https, or http only on this computer), else the shared speech
+setting's `--base-url`, else the address of WireCat's shared AI model when it is set to an OpenAI-compatible one,
+else OpenAI's own. Its key is kept in your system keyring once, for every WireCat tool, and never in `config.json`.
+wcat stores it for the address alone, typed at a hidden prompt or piped on stdin, and changes nothing else:
 
 ```sh
-wcat models ai keys set https://api.openai.com                                                     # OpenAI
-wcat models ai set openai --model whisper-large-v3 --base-url https://speech.example.com/v1 --secret-stdin  # your own
+wcat models ai keys set https://api.openai.com             # OpenAI
+wcat models ai keys set https://speech.example.com         # your own
 ```
 
 A service on this computer (`http://127.0.0.1:8000/v1`) needs no key. Only you change these settings: an agent that

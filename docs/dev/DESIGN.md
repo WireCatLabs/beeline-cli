@@ -30,10 +30,12 @@ Owner, 2026-10-31.
 - **A call is a meeting** in cli-core's shared store: `meetings sync` pulls call records, one meeting each, with the
   manager and the client as participants. Search, export and the other shared reads come with it.
 - **Read-only against Beeline.** The API also deletes recordings and places calls; the CLI calls neither.
-- **Transcription is local unless the profile says `transcribe_engine openai`** (2026-12-03, the recordings pipeline
-  plan's FIND-2980): the user's own OpenAI-compatible service, the same setting Asterisk and Zoom have, through
-  cli-core's `transcriptionEngine`. Only the profile's own section turns it on, never `defaults`. The key is the shared
-  one `wcat models ai keys set` keeps; beeline stores none.
+- **Transcription is local unless the owner chooses `openai`** (2026-12-03, the recordings pipeline plan's
+  FIND-2980): the user's own OpenAI-compatible service, the same setting Asterisk and Zoom have, through cli-core's
+  `transcriptionEngine`. The profile's own `transcribe_*` settings win; each one it leaves unset comes from WireCat's
+  shared speech setting (`wcat models speech set`, owner ruling of 2026-12-03), never from `defaults`;
+  `transcribe_url` names the service's address. The key is the shared one `wcat models ai keys set <address>` keeps;
+  beeline stores none.
 - **Recordings are stereo, one speaker per channel**: each channel is transcribed on its own and merged by time, so no
   speaker detection is needed. Source: the live check of 2026-10-31 on real calls; Beeline's API page says
   nothing about channels.

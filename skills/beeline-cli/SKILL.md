@@ -37,7 +37,7 @@ without one, a command stops and lists the profiles: ask the owner.
 - A call with no transcript answers `not_found` with reason `transcript.missing` and the
   `meetings transcribe id:<id>` to run.
 - A call that fails to transcribe is listed in `failed` with `engine` and `fix`. A `fix` that is `meetings transcribe`
-  you may run; any other (`config set transcribe_engine`, `wcat models ai set`) is the owner's: show it to them.
+  you may run; any other (`config set transcribe_engine`, `wcat models ai keys set`) is the owner's: show it to them.
   Where the audio goes and which key pays is their choice, and `beeline` refuses an agent that changes it.
 - A sync links each call's client to the Bitrix24 contact with the same phone. Once `b24` and `beeline` share the
   store and the `work` scope, `b24 <profile> deals show` and `leads show` list the people's calls in `meetings`, and
