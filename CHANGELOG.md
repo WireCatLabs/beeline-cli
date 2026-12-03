@@ -6,9 +6,9 @@ Notable changes to `@wirecat/beeline-cli`. One section per version, newest first
 
 ### Added
 
-- **`meetings transcribe` can use your own transcription service.** `beeline <profile> config set transcribe_engine
-  openai` sends each call's speech to OpenAI or to the OpenAI-compatible address of WireCat's shared AI model, with
-  `transcribe_model` for its speech model; `local`, the default, keeps everything on this computer. The key is the one
+- **`meetings transcribe` can use your own transcription service.**
+  `beeline <profile> config set transcribe_engine openai` sends each call's speech to OpenAI or to the
+  OpenAI-compatible address of WireCat's shared AI model, with `transcribe_model` for its speech model; `local`, the default, keeps everything on this computer. The key is the one
   `wcat models ai set` keeps in the system keyring. It is the same setting Asterisk has; see
   [Settings](docs/configuration.md#transcription).
 - **A call that fails to transcribe says what to do.** Each `failed` entry now carries `engine` and `fix`: the
