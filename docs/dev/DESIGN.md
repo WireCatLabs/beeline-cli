@@ -33,7 +33,7 @@ Owner, 2026-10-31.
 - **Transcription is local unless the profile says `transcribe_engine openai`** (2026-12-03, the recordings pipeline
   plan's FIND-2980): the user's own OpenAI-compatible service, the same setting Asterisk and Zoom have, through
   cli-core's `transcriptionEngine`. Only the profile's own section turns it on, never `defaults`. The key is the shared
-  one `wcat models ai set` keeps; beeline stores none.
+  one `wcat models ai keys set` keeps; beeline stores none.
 - **Recordings are stereo, one speaker per channel**: each channel is transcribed on its own and merged by time, so no
   speaker detection is needed. Source: the live check of 2026-10-31 on real calls; Beeline's API page says
   nothing about channels.

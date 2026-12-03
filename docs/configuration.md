@@ -39,11 +39,12 @@ beeline work config set transcribe_engine local                # back to this co
 ```
 
 The service is OpenAI's own, or the address of WireCat's shared AI model when it is set to an OpenAI-compatible one.
-Its key is kept in your system keyring once, for every WireCat tool, and never in `config.json`. wcat stores it
-together with the shared AI model, so the same command also makes that model WireCat's AI model:
+Its key is kept in your system keyring once, for every WireCat tool, and never in `config.json`.
+`wcat models ai keys set <address>` stores it for that address and leaves WireCat's shared AI model as it is. To use
+your own service, point the shared AI model at it:
 
 ```sh
-wcat models ai set openai --model gpt-5-mini --secret-stdin                                        # OpenAI
+wcat models ai keys set https://api.openai.com                                                     # OpenAI
 wcat models ai set openai --model whisper-large-v3 --base-url https://speech.example.com/v1 --secret-stdin  # your own
 ```
 

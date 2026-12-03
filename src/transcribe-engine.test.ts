@@ -128,15 +128,13 @@ it("a refused key stops the run: the call is listed with the service and the com
   expect(done.code, done.err).toBe(0)
   const answer = JSON.parse(done.out)
   expect(answer.item).toMatchObject({ transcribed: 0, stopped: true, remaining: 1 })
-  const fix = "wcat models ai set openai --model gpt-5-mini --secret-stdin"
+  const fix = "wcat models ai keys set https://api.openai.com"
   expect(answer.item.failed).toEqual([
     {
       meeting: expect.any(Number),
       ref: expect.stringMatching(/^meeting:\d+\/\d+$/),
       reason: "auth.failed",
-      message:
-        "api.openai.com (gpt-transcribe) refused the key; store the right one (this also makes OpenAI WireCat's " +
-        `shared AI model): \`${fix}\``,
+      message: `api.openai.com (gpt-transcribe) refused the key; store the right one: \`${fix}\``,
       engine: "api.openai.com (gpt-transcribe)",
       fix,
     },
@@ -188,8 +186,8 @@ it("a piece refused as too large is listed against its call with the fix, and th
       ref: expect.stringMatching(/^meeting:\d+\/\d+$/),
       reason: "transcription.too-large",
       message:
-        "api.openai.com (gpt-transcribe) refused a piece of the recording as too large; transcribe it on this " +
-        "computer: `beeline work config set transcribe_engine local`",
+        "api.openai.com (gpt-transcribe) refused a piece of the recording as too large; transcribe on this " +
+        "computer (the service is chosen in the profile's config): `beeline work config set transcribe_engine local`",
       engine: "api.openai.com (gpt-transcribe)",
       fix: "beeline work config set transcribe_engine local",
     },
