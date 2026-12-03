@@ -1,1 +1,9 @@
-[]
+[
+  {
+    "group": "shared-roots",
+    "rule": "same-entity-schema",
+    "target": "entity call_transcription_report",
+    "reason": "beeline's failed calls carry engine and fix, from cli-core's transcriptionEngine (3.10.4); b24 gets the same fields when it moves to transcriptionEngine",
+    "review_after": "2027-01-15"
+  }
+]

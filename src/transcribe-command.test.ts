@@ -102,6 +102,8 @@ it("transcribes the calls a query names, again with --replace, and lists one tha
       ref: expect.stringMatching(/^meeting:\d+\/\d+$/),
       reason: "recording.not-stereo",
       message: "the recording is not two separate channels",
+      engine: "the local model gigaam-v3",
+      fix: null,
     },
   ])
 })

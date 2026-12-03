@@ -227,7 +227,7 @@
         "meetings",
         "transcribe"
       ],
-      "summary": "turn call recordings into manager and client dialogues, on this computer",
+      "summary": "turn call recordings into manager and client dialogues",
       "effects": {
         "remote": "read",
         "local": "write"
@@ -697,13 +697,15 @@
   "network": {
     "hosts": [
       "cloudpbx.beeline.ru",
+      "api.openai.com",
       "registry.npmjs.org",
       "huggingface.co",
       "*.huggingface.co",
       "*.hf.co",
       "github.com",
       "*.githubusercontent.com"
-    ]
+    ],
+    "user_hosts": "your own OpenAI-compatible transcription service, when a profile sets transcribe_engine openai"
   },
   "desktop": {
     "tagline": "Beeline Cloud PBX calls, transcribed on your computer",

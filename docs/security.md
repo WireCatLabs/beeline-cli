@@ -32,8 +32,11 @@ What WireCat CLIs share — the keyring, permissions, MCP, run records and what 
   instead; a file kept before stays until you delete it. `meetings download --output <file>` writes one to a new file
   only you can read, never over a file that exists.
 - Speech is recognized on this computer, by a model that `beeline models download` fetches once into the folder every
-  WireCat CLI shares. The recording and its transcript are sent to no speech service. A cloud option, such as OpenAI,
-  is planned and not offered yet.
+  WireCat CLI shares, unless the profile itself sets `transcribe_engine openai`. Then the speech of each call, in
+  pieces of at most ten minutes, goes to OpenAI or to your own OpenAI-compatible service, and the run says where on
+  stderr before the first piece goes. The call's number, names, times and the file name are not sent. The key stays
+  in the system keyring. `BEELINE_READ_ONLY=1` and WireCat's local-only switch refuse it. Recording a call and sending
+  it to a service may need the consent of the people on it.
 
 ## What the store keeps
 

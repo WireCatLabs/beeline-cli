@@ -14,6 +14,7 @@ import {
   queryWordsAfterOptions,
   type refreshMeetingIndex,
   refuseOffline,
+  type TranscriptionSpeech,
 } from "@wirecat/cli-core"
 import { Command } from "commander"
 import * as v from "valibot"
@@ -24,15 +25,7 @@ import { KEEP_RECORDINGS, recordingsFolder } from "../recordings.js"
 import type { TranscribeReport } from "../transcribe-calls.js"
 import { DEFAULT_SPEECH_MODEL } from "./models.js"
 
-export type Speech = Pick<
-  typeof import("@wirecat/cli-core"),
-  | "findModel"
-  | "isInstalled"
-  | "modelsDirectory"
-  | "localSpeechRecognitionModel"
-  | "decodeChannels"
-  | "recognizeLocalPieces"
->
+export type Speech = Partial<TranscriptionSpeech> & Pick<typeof import("@wirecat/cli-core"), "decodeChannels">
 
 /** A test hands in its own speech engine here; the real one needs a model hundreds of MB large. */
 export interface SpeechEnvironment extends BaseEnvironment {
@@ -70,7 +63,16 @@ export const callQuery = (text: string) => {
 const REPORT = v.strictObject({
   transcribed: v.number(),
   audio_ms: v.number(),
-  failed: v.array(v.strictObject({ meeting: v.number(), ref: v.string(), reason: v.string(), message: v.string() })),
+  failed: v.array(
+    v.strictObject({
+      meeting: v.number(),
+      ref: v.string(),
+      reason: v.string(),
+      message: v.string(),
+      engine: v.string(),
+      fix: v.nullable(v.string()),
+    }),
+  ),
   remaining: v.number(),
   stopped: v.boolean(),
 })
@@ -93,18 +95,22 @@ export const transcribeCommand = (deps: TranscribeDeps): Command => {
       REPORT,
     ),
   )
-    .summary("turn call recordings into manager and client dialogues, on this computer")
-    .description("download each call's recording and recognize the manager and the client with a local speech model")
+    .summary("turn call recordings into manager and client dialogues")
+    .description(
+      "download each call's recording and recognize the manager and the client with a local speech model; a " +
+        "profile with transcribe_engine openai sends the speech to that service instead, and the run says so first",
+    )
     .argument("[query...]", `field:value terms that pick the calls (default ${DEFAULT_QUERY}) — the fields are below`)
     .addHelpText(
       "after",
       `\nChannel 0 of a recording is the manager, channel 1 the client. The calls the query names that have no ` +
         `transcript yet, newest first, at most --max-meetings of them; without a query, ${DEFAULT_QUERY}. A call ` +
-        `that fails is listed and the rest go on.\n\n${fieldsHelp(MEETING_QUERY, GUIDE)}`,
+        `that fails is listed with what to do, and the rest go on; a refused key, no credit left or a service out of ` +
+        `reach stops the run.\n\n${fieldsHelp(MEETING_QUERY, GUIDE)}`,
     )
     .option("--replace", "transcribe calls that already have a transcript too, replacing it")
     .option("--max-meetings <n>", "at most this many calls transcribed, newest first", count("--max-meetings"), 20)
-    .option("--model <model>", "local speech model", DEFAULT_SPEECH_MODEL)
+    .option("--model <model>", "local speech model, when the profile transcribes locally", DEFAULT_SPEECH_MODEL)
   return command.action(async function (
     this: Command,
     words: string[],
@@ -114,19 +120,23 @@ export const transcribeCommand = (deps: TranscribeDeps): Command => {
     refuseOffline(this, "Beeline")
     const query = callQuery(words.join(" ").trim() || DEFAULT_QUERY)
     const env = deps.env()
-    const speech: Speech = environmentOf<SpeechEnvironment>(this).speech ?? (await import("@wirecat/cli-core"))
-    const chosen = speech.findModel(model)
-    if (!chosen) throw new CliError("validation_error", `no speech model ${model}; see ${IDENTITY.command} models list`)
-    if (!speech.isInstalled(chosen, speech.modelsDirectory(env)))
-      throw new CliError(
-        "not_found",
-        `the speech model ${model} is not on this computer; download it once with ${IDENTITY.command} models download ${model}`,
-        { reason: "model.not-downloaded" },
-      )
+    const given = environmentOf<SpeechEnvironment>(this).speech
+    const core = await import("@wirecat/cli-core")
+    const speech = given ?? core
+    const signal = deps.signal()
+    const engine = await core.transcriptionEngine({
+      app: IDENTITY,
+      profile: context.settings.profile,
+      env,
+      keyring: context.keyring,
+      configured: context.settings.configured,
+      model,
+      notify: deps.progress,
+      signal,
+      speech: given,
+    })
     const { transcribeCalls } = await import("../transcribe-calls.js")
     const keep = fromFile<boolean>(context.settings, KEEP_RECORDINGS, true).value !== false
-    const recognition = speech.localSpeechRecognitionModel(model)
-    const signal = deps.signal()
     // Unbounded: run() already stops this cooperative command at its deadline by its signal, and it answers with what
     // it finished; the run's own deadline would throw that answer away instead.
     const report = await context.run(
@@ -144,8 +154,9 @@ export const transcribeCommand = (deps: TranscribeDeps): Command => {
                 })
               return channels
             },
-            recognize: (pcm) => speech.recognizeLocalPieces(model, pcm, { env, ...(signal ? { signal } : {}) }),
-            recognition: { engine: recognition.engine, model: recognition.model, version: recognition.version },
+            recognize: (pcm) => engine.recognize(pcm),
+            recognition: engine.recognition,
+            engine,
             ...(keep ? { keepIn: recordingsFolder(env, context.settings.profile) } : {}),
           },
           {
