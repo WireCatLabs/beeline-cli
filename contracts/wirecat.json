@@ -705,7 +705,7 @@
       "github.com",
       "*.githubusercontent.com"
     ],
-    "user_hosts": "your own OpenAI-compatible transcription service, when a profile sets transcribe_engine openai"
+    "user_hosts": "the transcription service you chose, when transcribe_engine is openai"
   },
   "desktop": {
     "tagline": "Beeline Cloud PBX calls, transcribed on your computer",

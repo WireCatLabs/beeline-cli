@@ -140,7 +140,7 @@ More: [agents](docs/usage.md#agents).
 ## Why this tool
 
 - **The recordings stay with you.** Speech is recognized on this computer. No recording or transcript goes to a speech
-  service.
+  service, unless you choose one, for every tool or one profile.
 - **Read-only against Beeline.** Nothing it runs can delete a recording or place a call.
 - **Reads need no network after a sync.** List, search and export answer from the local store.
 - **Built for agents.** A skill, an MCP server, one JSON form and exit codes a script can branch on.
