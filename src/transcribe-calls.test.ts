@@ -85,6 +85,7 @@ it("transcribes calls without a transcript, reports a failed one and leaves the 
       decode: async () => [channel(10, 1), channel(10, 2)],
       recognize: async (pcm: Pcm) => PIECES[pcm.samples[0] ?? 0] ?? [],
       recognition: { engine: "sherpa-onnx", model: "gigaam-v3" },
+      engine: { label: "the local model gigaam-v3", failure: () => undefined },
     }
 
     const stopped = await transcribeCalls(ports, {
@@ -116,6 +117,8 @@ it("transcribes calls without a transcript, reports a failed one and leaves the 
         ref: expect.stringMatching(/^meeting:\d+\/\d+$/),
         reason: "beeline.down",
         message: "the call could not be transcribed",
+        engine: "the local model gigaam-v3",
+        fix: null,
       },
     ])
 

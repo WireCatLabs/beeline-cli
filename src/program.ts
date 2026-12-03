@@ -25,6 +25,7 @@ import {
   sharedStoreCommand,
   skillCommand,
   storeMigrateCommand,
+  TRANSCRIBE_SETTINGS,
   upgradeCommand,
 } from "@wirecat/cli-core"
 import type { Command } from "commander"
@@ -113,7 +114,7 @@ export const definition = (): ProgramDefinition => {
         latest: () => update.latest({}),
         install: (argv) => update.runUpdate(argv, {}),
       })),
-      configCommand(IDENTITY, configuration),
+      configCommand(IDENTITY, configuration, { ownerOnly: { settings: [...TRANSCRIBE_SETTINGS] } }),
       storeCommand(),
       runsCommand(IDENTITY),
       appCompleteCommand(IDENTITY, configuration),

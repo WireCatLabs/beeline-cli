@@ -30,8 +30,10 @@ Owner, 2026-10-31.
 - **A call is a meeting** in cli-core's shared store: `meetings sync` pulls call records, one meeting each, with the
   manager and the client as participants. Search, export and the other shared reads come with it.
 - **Read-only against Beeline.** The API also deletes recordings and places calls; the CLI calls neither.
-- **Transcription is local.** OpenAI is planned as an option (`--with openai`), added to cli-core for every WireCat CLI,
-  and not offered yet. Once it is, recordings and transcripts may go to OpenAI or Anthropic when the owner asks.
+- **Transcription is local unless the profile says `transcribe_engine openai`** (2026-12-03, the recordings pipeline
+  plan's FIND-2980): the user's own OpenAI-compatible service, the same setting Asterisk and Zoom have, through
+  cli-core's `transcriptionEngine`. Only the profile's own section turns it on, never `defaults`. The key is the shared
+  one `wcat models ai set` keeps; beeline stores none.
 - **Recordings are stereo, one speaker per channel**: each channel is transcribed on its own and merged by time, so no
   speaker detection is needed. Source: the live check of 2026-10-31 on real calls; Beeline's API page says
   nothing about channels.
@@ -41,7 +43,9 @@ Owner, 2026-10-31.
   threshold, since shorter calls are mostly no answer. It runs locally, is cooperative and resumable, and a call that
   fails is listed while the rest go on. Beeline's downloads fail with a passing 500 (6 of 20 downloads in the live check
   of 2026-10-31, each fine on the next try), so every read is retried.
-- **OpenAI transcription waits for cli-core to export its key reader**; the CLI does not copy cli-core's key logic.
+- **A failed call says what to do.** Each entry of `failed` carries the engine and `fix`, the exact command; the
+  wording is cli-core's fixed text, never a provider's message. A refused key, no credit, an unknown model or a service
+  out of reach refuses every call, so the run stops there and answers what it did, `stopped: true`.
 - **Grading:** one question per criterion, `pass / fail / n/a`, an evidence quote checked against the transcript, the
   score computed in code.
 
