@@ -2,7 +2,7 @@
 
 Notable changes to `@wirecat/beeline-cli`. One section per version, newest first.
 
-## 0.11.1 — 02.12.2026
+## 0.12.0 — 03.12.2026
 
 ### Added
 
