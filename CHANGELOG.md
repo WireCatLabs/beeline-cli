@@ -2,6 +2,32 @@
 
 Notable changes to `@wirecat/beeline-cli`. One section per version, newest first.
 
+## 0.12.1 — 04.12.2026
+
+### Added
+
+- **`transcribe_url` names your own transcription service** for a profile, https or plain http only on this computer;
+  unset, the address is the shared speech setting's, else the shared AI model's as before, else OpenAI's. Only the
+  owner changes it, like `transcribe_engine` and `transcribe_model`. See
+  [Transcription](docs/configuration.md#transcription).
+- **WireCat's shared speech setting applies to Beeline.** `wcat models speech set openai …` chooses the transcription
+  service for every WireCat tool; each of `transcribe_engine`, `transcribe_model` and `transcribe_url` a profile leaves
+  unset comes from it. A failure says whether the value came from the shared setting or the profile, and its fix works
+  at that level.
+
+### Fixed
+
+- **Uses `@wirecat/cli-core` 3.12.0 and `@wirecat/cli-base` 3.2.5.** The store moves to version 89, which adds
+  notifications, so `beeline` keeps reading a store that another WireCat tool on 3.12.0 has already moved. A sync run
+  by WireCat Desktop prints its progress, which Desktop shows.
+- **A refused transcription key names a command that changes nothing else**: `wcat models ai keys set <address>`
+  stores the key for that address and leaves WireCat's shared AI model as it is. It used to name
+  `wcat models ai set openai …`, which also switched the shared AI model. See
+  [Settings](docs/configuration.md#transcription).
+- **A missing or refused transcription key names a command that changes nothing else**:
+  `wcat models ai keys set <address>`, in place of `wcat models ai set openai …`, which also switched WireCat's shared
+  AI model.
+
 ## 0.12.0 — 03.12.2026
 
 ### Added
