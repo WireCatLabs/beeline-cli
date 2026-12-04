@@ -1,9 +1,12 @@
+import { mkdtempSync, writeFileSync } from "node:fs"
 import { createServer, type Server } from "node:http"
 import type { AddressInfo } from "node:net"
+import { tmpdir } from "node:os"
+import { join } from "node:path"
 import { CliError, memoryKeyring } from "@wirecat/cli-base"
 import type { Pcm } from "@wirecat/cli-core"
 import * as core from "@wirecat/cli-core"
-import { afterEach, beforeEach, expect, it } from "vitest"
+import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import type { Speech } from "./commands/transcribe.js"
 import { run } from "./program.js"
 import { strictBeeline } from "./testing/fake-beeline.js"
@@ -17,13 +20,15 @@ const beeline = async (url: string | URL | Request) =>
     ? new Response(new Uint8Array([7]))
     : Response.json([record(1, { duration: 10_000 }), record(2, { duration: 10_000 })])
 
+let keyring = memoryKeyring()
+
 const ran = async (argv: string[], speech?: Speech) => {
   const out: string[] = []
   const err: string[] = []
   const code = await run(argv, {
     streams: { data: (text) => out.push(text), diagnostic: (text) => err.push(text) },
     tty: false,
-    keyring: memoryKeyring(),
+    keyring,
     fetch: strictBeeline(beeline),
     ...(speech ? { speech } : {}),
   })
@@ -36,6 +41,7 @@ const channel = (tag: number): Pcm => ({ samples: new Float32Array(16_000 * 4).f
 let server: Server | undefined
 let answers: { status: number; body: unknown }[] = []
 let heard: { authorization: string | undefined; model: string | undefined }[] = []
+let addressed: string[] = []
 
 /** A fake OpenAI-compatible transcription service on this computer; OpenAI's address is sent to it. */
 const fakeService = async () => {
@@ -69,7 +75,10 @@ const speech = (address: string): Speech => ({
     core.cloudSpeech({
       ...deps,
       cutter: () => ({ cut: () => [{ start: 0.5, end: 2 }], free: () => {} }),
-      fetch: (url, init) => fetch(`${address}${new URL(String(url)).pathname}`, init),
+      fetch: (url, init) => {
+        addressed.push(String(url))
+        return fetch(`${address}${new URL(String(url)).pathname}`, init)
+      },
     }),
 })
 
@@ -82,6 +91,8 @@ const failedOf = (out: string) =>
 beforeEach(async () => {
   answers = []
   heard = []
+  addressed = []
+  keyring = memoryKeyring()
   process.env.BEELINE_TOKEN = "test-token"
   process.env.OPENAI_API_KEY = KEY
   expect((await ran(["work", "meetings", "sync", "--since-time", "2026-10-01T00:00:00Z"])).code).toBe(0)
@@ -89,10 +100,11 @@ beforeEach(async () => {
 
 afterEach(async () => {
   server?.close()
-  for (const setting of ["transcribe_engine", "transcribe_model"]) {
+  for (const setting of ["transcribe_engine", "transcribe_model", "transcribe_url"]) {
     await ran(["work", "config", "unset", setting, "--json"])
     await ran(["config", "unset", setting, "--defaults", "--json"])
   }
+  vi.unstubAllEnvs()
   delete process.env.BEELINE_TOKEN
   delete process.env.OPENAI_API_KEY
 })
@@ -116,6 +128,69 @@ it("a profile set to openai sends each channel to the service, says so first, an
   const transcript = JSON.parse((await ran(["work", "meetings", "transcript", String(call?.id), "--json"])).out)
   expect(transcript.items[0].lines.map(({ speaker }: { speaker: string }) => speaker)).toEqual(["Менеджер", "Клиент"])
   expect(`${done.out}${done.err}`).not.toContain(KEY)
+})
+
+const SPEECH_KEY = "sk-synthetic-speech-example-9d41"
+
+/** wcat's shared speech setting, as `wcat models speech set` writes it. */
+const sharedSpeech = (setting: Record<string, string>) => {
+  const folder = mkdtempSync(join(tmpdir(), "wirecat-"))
+  writeFileSync(join(folder, "config.json"), JSON.stringify({ speech: setting }))
+  vi.stubEnv("WIRECAT_CONFIG_DIR", folder)
+}
+
+it("a profile's transcribe_url sends the audio to that service, with the key kept for it, and keeps the transcript", async () => {
+  const address = await fakeService()
+  keyring.set("WireCat", "ai:https://speech.example", SPEECH_KEY)
+  sharedSpeech({ engine: "openai", base_url: "https://other.example/v1" })
+  expect((await ran(["work", "config", "set", "transcribe_engine", "openai", "--json"])).code).toBe(0)
+  expect((await ran(["work", "config", "set", "transcribe_url", "https://speech.example/v1", "--json"])).code).toBe(0)
+
+  const done = await transcribe(address, "--max-meetings", "1")
+
+  expect(done.code, done.err).toBe(0)
+  expect(JSON.parse(done.out).item).toMatchObject({ transcribed: 1, failed: [] })
+  expect(addressed).toEqual(Array(2).fill("https://speech.example/v1/audio/transcriptions"))
+  expect(heard.map(({ authorization }) => authorization)).toEqual(Array(2).fill(`Bearer ${SPEECH_KEY}`))
+  expect(done.err).toContain("it goes to speech.example (gpt-transcribe)")
+  expect(done.err).not.toContain("shared speech setting")
+  const [call] = JSON.parse((await ran(["work", "meetings", "list", "--json"])).out).items as { id: string }[]
+  const transcript = JSON.parse((await ran(["work", "meetings", "transcript", String(call?.id), "--json"])).out)
+  expect(transcript.items[0].lines.map(({ text }: { text: string }) => text)).toEqual(["Здравствуйте", "Слушаю"])
+  expect(`${done.out}${done.err}`).not.toContain(SPEECH_KEY)
+})
+
+it("a profile with no transcribe setting follows wcat's shared speech setting, and says the shared setting chose it", async () => {
+  const address = await fakeService()
+  keyring.set("WireCat", "ai:https://speech.example", SPEECH_KEY)
+  sharedSpeech({ engine: "openai", model: "whisper-1", base_url: "https://speech.example/v1" })
+
+  const done = await transcribe(address, "--max-meetings", "1")
+
+  expect(done.code, done.err).toBe(0)
+  expect(JSON.parse(done.out).item).toMatchObject({ transcribed: 1, failed: [] })
+  expect(addressed).toEqual(Array(2).fill("https://speech.example/v1/audio/transcriptions"))
+  expect(heard).toEqual(Array(2).fill({ authorization: `Bearer ${SPEECH_KEY}`, model: "whisper-1" }))
+  expect(done.err).toContain(
+    "it goes to speech.example (whisper-1) to be transcribed, as the shared speech setting chose " +
+      "(`wcat models speech show`)",
+  )
+  expect(`${done.out}${done.err}`).not.toContain(SPEECH_KEY)
+})
+
+it("a profile's transcribe_engine local wins over a shared openai: nothing is sent", async () => {
+  const address = await fakeService()
+  // With the key stored the shared service could take the audio, so only the profile's local keeps it here.
+  keyring.set("WireCat", "ai:https://speech.example", SPEECH_KEY)
+  sharedSpeech({ engine: "openai", base_url: "https://speech.example/v1" })
+  expect((await ran(["work", "config", "set", "transcribe_engine", "local", "--json"])).code).toBe(0)
+
+  const done = await transcribe(address)
+
+  expect(done.code).not.toBe(0)
+  expect(done.err).toContain("beeline models download gigaam-v3")
+  expect(addressed).toEqual([])
+  expect(heard).toHaveLength(0)
 })
 
 it("a refused key stops the run: the call is listed with the service and the command that stores the key", async () => {
