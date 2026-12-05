@@ -119,8 +119,10 @@ it("refuses an unknown model and a field the query does not know", async () => {
   const model = await ran(["work", "meetings", "transcribe", "--model", "whisper", "--json"], { speech: speech() })
   expect(model.err).toContain("no speech model whisper")
 
-  const field = await ran(["work", "meetings", "transcribe", "manager:Тестов", "--json"], { speech: speech() })
+  // cli-core 3.13.0 made `manager:` a call field (#3705), so a made-up field stands for an unknown one.
+  const field = await ran(["work", "meetings", "transcribe", "colour:blue", "--json"], { speech: speech() })
   expect(field.code).not.toBe(0)
+  expect(field.err).toContain("colour")
 })
 
 it("lists the speech models it can use", async () => {
