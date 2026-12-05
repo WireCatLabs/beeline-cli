@@ -2,6 +2,12 @@
 
 Notable changes to `@wirecat/beeline-cli`. One section per version, newest first.
 
+## Unreleased
+
+### Fixed
+
+- Built on @wirecat/cli-base 3.2.9 (was 3.2.5), whose family audit finds linear-cli under its `lnr` command.
+
 ## 0.12.1 — 04.12.2026
 
 ### Added
