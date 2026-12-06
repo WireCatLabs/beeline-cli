@@ -7,6 +7,7 @@ import {
   type MeetingStore,
   type MeetingTranscriptReceiptStore,
   type Pcm,
+  type RunBudget,
   type TranscriptionEngine,
   transcribeMeeting,
 } from "@wirecat/cli-core"
@@ -25,6 +26,16 @@ export interface TranscribeOptions {
   progress?: (line: string) => void
   /** Checked before each call: once it aborts, the run stops after the call it is on and keeps what it did. */
   signal?: AbortSignal
+  /** Asked before each call: it says no once the next call would not end before the run's deadline. */
+  budget?: Pick<RunBudget, "take">
+}
+
+/** The report, and which calls it finished and left: the shared report shape has no room for them. */
+export interface TranscribeRun {
+  report: TranscribeReport
+  transcribed: number[]
+  /** The calls not reached before the run stopped, newest first; empty unless `report.stopped`. */
+  left: number[]
 }
 
 export interface TranscribeReport {
@@ -83,16 +94,19 @@ const failure = (error: unknown): { reason: string; message: string } => {
 }
 
 /** Calls the query names that have no transcript yet, newest first; one that fails is reported and the rest go on. */
-export const transcribeCalls = async (
-  ports: TranscribePorts,
-  options: TranscribeOptions,
-): Promise<TranscribeReport> => {
+export const transcribeCalls = async (ports: TranscribePorts, options: TranscribeOptions): Promise<TranscribeRun> => {
   const { store, accountId } = ports
   const calls = (await store.meetings({ accountId, query: options.query })).sort(
     (a, b) => (b.startedAt ?? 0) - (a.startedAt ?? 0),
   )
-  const pending = []
+  const pending: typeof calls = []
   const report: TranscribeReport = { transcribed: 0, audio_ms: 0, failed: [], remaining: 0, stopped: false }
+  const run: TranscribeRun = { report, transcribed: [], left: [] }
+  const stopAt = (index: number, stopped = true, end = pending.length) => {
+    report.remaining = end - index
+    report.stopped = stopped
+    if (stopped) run.left = pending.slice(index, end).map(({ id }) => id)
+  }
   const refOf = (meeting: number) => formatMeetingReference({ type: "meeting", accountId, meetingId: meeting })
   const failed = (meeting: number, reason: string, message: string, fix: string | null = null): FailedCall => ({
     meeting,
@@ -111,9 +125,11 @@ export const transcribeCalls = async (
     else pending.push(call)
   }
   for (const [index, call] of pending.entries()) {
-    if (index >= options.limit || options.signal?.aborted) {
-      report.remaining = pending.length - index
-      report.stopped = index < options.limit
+    const spent = index >= options.limit
+    // The deadline cuts a call it catches halfway and the whole answer with it, so a call that would not end in time
+    // is not started.
+    if (spent || options.signal?.aborted || options.budget?.take()) {
+      stopAt(index, !spent)
       break
     }
     try {
@@ -125,14 +141,14 @@ export const transcribeCalls = async (
       const details = ports.keepIn ? await store.meeting(call.id) : null
       if (ports.keepIn && details) await keepRecording(store, details, bytes, ports.keepIn, now)
       report.transcribed++
+      run.transcribed.push(call.id)
       report.audio_ms += call.durationMs ?? 0
       options.progress?.(`${index + 1}/${Math.min(pending.length, options.limit)} meeting ${call.id} transcribed`)
     } catch (error) {
       // The run's deadline stops a download or a recognition halfway, whatever error that throws; the calls finished
       // so far are the answer, not a failure.
       if (options.signal?.aborted) {
-        report.remaining = pending.length - index
-        report.stopped = true
+        stopAt(index)
         break
       }
       if (isCliError(error) && error.code === "cancelled") throw error
@@ -142,12 +158,11 @@ export const transcribeCalls = async (
       options.progress?.(`${index + 1}/${Math.min(pending.length, options.limit)} meeting ${call.id} failed: ${reason}`)
       // The same cause would refuse every call after it, each after its own retries.
       if (known?.stopsRun) {
-        report.remaining = Math.min(pending.length, options.limit) - index - 1
-        report.stopped = true
+        stopAt(index + 1, true, Math.min(pending.length, options.limit))
         options.progress?.(`stopped: ${message}`)
         break
       }
     }
   }
-  return report
+  return run
 }

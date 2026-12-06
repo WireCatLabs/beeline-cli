@@ -177,6 +177,34 @@ it("a deadline that stops the speech engine mid-call answers what it finished, n
   expect(answer.next[0]).toMatchObject({ command: "meetings transcribe" })
 })
 
+it("answers with the calls it finished when the time limit cuts a call, and names the rest to run", async () => {
+  let heard = 0
+  const recognizeLocalPieces = ((_model: string, _pcm: Pcm, { signal }: { signal?: AbortSignal } = {}) =>
+    heard++ < 2
+      ? Promise.resolve([{ start: 0, end: 2, text: "Здравствуйте" }])
+      : new Promise<never>((_, reject) =>
+          signal?.addEventListener("abort", () => reject(signal.reason)),
+        )) as Speech["recognizeLocalPieces"]
+  const argv = ["work", "meetings", "transcribe", "duration_ms>=1000", "--replace", "--max-meetings", "5"]
+  const done = await ran([...argv, "--timeout", "9s", "--json"], { speech: speech({ recognizeLocalPieces }) })
+  expect(done.code, done.err).toBe(0)
+  const answer = JSON.parse(done.out)
+  expect(answer.item).toMatchObject({ transcribed: 1, stopped: true, remaining: 2 })
+  expect(answer.meta.complete).toBe(false)
+  const listed: { id: number; started_at: string }[] = JSON.parse(
+    (await ran(["work", "meetings", "list", "--json"])).out,
+  ).items
+  const [finished, ...left] = listed.sort((a, b) => b.started_at.localeCompare(a.started_at)).map(({ id }) => id)
+  const transcript = await ran(["work", "meetings", "transcript", String(finished), "--json"])
+  expect(transcript.out).toContain("Здравствуйте")
+  expect(answer.next[0]).toMatchObject({
+    step: "transcribe.continue",
+    line: `beeline work meetings transcribe "${left.map((id) => `id:${id}`).join(" OR ")}" --replace --max-meetings 5 --timeout 9s`,
+    why: expect.stringContaining(`meeting ${finished}`),
+  })
+  expect(done.err).toContain("stopped: the run stopped before its time limit")
+}, 30_000)
+
 it("search meetings finds a word in the transcripts and cites the call", async () => {
   expect((await ran(["work", "meetings", "transcribe", "--json"], { speech: speech() })).code).toBe(0)
   const found = await ran(["work", "search", "meetings", "слушаю", "--json"])
