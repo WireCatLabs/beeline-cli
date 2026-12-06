@@ -93,7 +93,7 @@ it("transcribes calls without a transcript, reports a failed one and leaves the 
       limit: 10,
       signal: AbortSignal.abort(),
     })
-    expect(stopped).toMatchObject({ transcribed: 0, remaining: 3, stopped: true })
+    expect(stopped.report).toMatchObject({ transcribed: 0, remaining: 3, stopped: true })
 
     const deadline = new AbortController()
     const cut = async () => {
@@ -104,14 +104,14 @@ it("transcribes calls without a transcript, reports a failed one and leaves the 
       { ...ports, api: { recording: cut } },
       { query: callQuery(DEFAULT_QUERY), limit: 10, signal: deadline.signal },
     )
-    expect(halfway).toMatchObject({ transcribed: 0, failed: [], remaining: 3, stopped: true })
+    expect(halfway.report).toMatchObject({ transcribed: 0, failed: [], remaining: 3, stopped: true })
 
     const first = await transcribeCalls(ports, { query: callQuery(DEFAULT_QUERY), limit: 1 })
-    expect(first).toMatchObject({ transcribed: 1, failed: [], remaining: 2, stopped: false })
+    expect(first.report).toMatchObject({ transcribed: 1, failed: [], remaining: 2, stopped: false })
 
     const second = await transcribeCalls(ports, { query: callQuery(DEFAULT_QUERY), limit: 10 })
-    expect(second.transcribed).toBe(1)
-    expect(second.failed).toEqual([
+    expect(second.report.transcribed).toBe(1)
+    expect(second.report.failed).toEqual([
       {
         meeting: expect.any(Number),
         ref: expect.stringMatching(/^meeting:\d+\/\d+$/),
