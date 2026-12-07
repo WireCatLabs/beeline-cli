@@ -4,6 +4,7 @@
   "description": "Beeline Cloud PBX call recordings as meetings: sync the call records, transcribe the calls on this computer, search and export them",
   "license": "Apache-2.0",
   "author": "Viacheslav Ptsarev",
+  "mcpName": "dev.wirecat/beeline-cli",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/WireCatLabs/beeline-cli.git"
