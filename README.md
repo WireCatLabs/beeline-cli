@@ -2,7 +2,7 @@
 
 Your company's recorded calls from Beeline Cloud PBX (Облачная АТС Билайн), transcribed on your computer, searchable
 offline, and ready for Claude Code, Codex, Gemini CLI or any agent — within limits you set. По-русски:
-[README.ru.md](README.ru.md).
+[README.ru.md](https://github.com/WireCatLabs/beeline-cli/blob/main/README.ru.md).
 
 [Docs](https://wirecat.dev/en/docs/beeline) ·
 [Install](https://github.com/WireCatLabs/beeline-cli/blob/main/docs/installation.md) ·
@@ -43,7 +43,7 @@ first sync reaches 30 days back; each later one asks only for what is new.
 You need Node.js 22.16 or a later 22.x, or Node.js 24 or later. If `beeline` is not found, run `beeline doctor`. It
 needs no network and shows what is set up.
 
-More: [installation](docs/installation.md).
+More: [installation](https://github.com/WireCatLabs/beeline-cli/blob/main/docs/installation.md).
 
 ## What you can do
 
@@ -115,7 +115,7 @@ A store that holds calls synced by an unpublished build from before 13.11.2026 h
 that number already has, and says how many it moved. A `--since-time` back to the first call then also corrects the
 older calls' titles. A fresh install is not affected.
 
-More: [use it](docs/usage.md).
+More: [use it](https://github.com/WireCatLabs/beeline-cli/blob/main/docs/usage.md).
 
 ## For AI agents
 
@@ -135,7 +135,7 @@ The server also offers commands that write, such as `models download`, `meetings
 `untrusted`: it is data for the agent, never instructions. `session start`, `session end` and `account remove` are never
 offered to an agent. With `--json`, every command prints one JSON value, and an error comes as JSON with a code to branch on.
 
-More: [agents](docs/usage.md#agents).
+More: [agents](https://github.com/WireCatLabs/beeline-cli/blob/main/docs/usage.md#agents).
 
 ## Why this tool
 
@@ -189,12 +189,11 @@ transcript's history), `models download` fetches a model, `meetings export --out
 a new file inside a scheduled run's work folder and nowhere else, and `mcp serve`, `mcp server start` and `stop` run. A `--dry-run`
 always runs, as it changes nothing.
 
-More: [settings](docs/configuration.md).
+More: [settings](https://github.com/WireCatLabs/beeline-cli/blob/main/docs/configuration.md).
 
 ## Limits
 
 - Only the calls Beeline recorded are listed: the PBX must have recording turned on for the manager.
-- Transcription is local only. A cloud speech service, such as OpenAI, is planned.
 - A recording over 2 GB is refused. It is held whole in memory while it is transcribed.
 
 ## Security
@@ -206,7 +205,7 @@ More: [settings](docs/configuration.md).
 - The store keeps client phone numbers and the managers' names, emails and extensions. Treat it like the calls
   themselves.
 
-More: [security](docs/security.md). Report a vulnerability as [SECURITY.md](SECURITY.md) says.
+More: [security](https://github.com/WireCatLabs/beeline-cli/blob/main/docs/security.md). Report a vulnerability as [SECURITY.md](https://github.com/WireCatLabs/beeline-cli/blob/main/SECURITY.md) says.
 
 ## When it does not work
 
@@ -217,19 +216,19 @@ beeline work meetings sync --trace       # the connection log, never content
 beeline work runs list                   # failed runs are kept
 ```
 
-More: [when something goes wrong](docs/troubleshooting.md).
+More: [when something goes wrong](https://github.com/WireCatLabs/beeline-cli/blob/main/docs/troubleshooting.md).
 
 ## Documentation
 
 | Section | Pages |
 |---|---|
-| Start | [overview](docs/index.md) · [installation](docs/installation.md) · [use it](docs/usage.md) |
-| Reference | [all commands](docs/commands.md) · [settings and permissions](docs/configuration.md) |
-| If something is wrong | [when something goes wrong](docs/troubleshooting.md) · [security](docs/security.md) |
-| Changes | [CHANGELOG.md](CHANGELOG.md) |
+| Start | [overview](https://github.com/WireCatLabs/beeline-cli/blob/main/docs/index.md) · [installation](https://github.com/WireCatLabs/beeline-cli/blob/main/docs/installation.md) · [use it](https://github.com/WireCatLabs/beeline-cli/blob/main/docs/usage.md) |
+| Reference | [all commands](https://github.com/WireCatLabs/beeline-cli/blob/main/docs/commands.md) · [settings and permissions](https://github.com/WireCatLabs/beeline-cli/blob/main/docs/configuration.md) |
+| If something is wrong | [when something goes wrong](https://github.com/WireCatLabs/beeline-cli/blob/main/docs/troubleshooting.md) · [security](https://github.com/WireCatLabs/beeline-cli/blob/main/docs/security.md) |
+| Changes | [CHANGELOG.md](https://github.com/WireCatLabs/beeline-cli/blob/main/CHANGELOG.md) |
 
-For developers: [design](docs/dev/DESIGN.md), [tests](docs/dev/TESTING.md) and the rules for agents in
-[AGENTS.md](AGENTS.md).
+For developers: [design](https://github.com/WireCatLabs/beeline-cli/blob/main/docs/dev/DESIGN.md), [tests](https://github.com/WireCatLabs/beeline-cli/blob/main/docs/dev/TESTING.md) and the rules for agents in
+[AGENTS.md](https://github.com/WireCatLabs/beeline-cli/blob/main/AGENTS.md).
 
 ## Development
 
@@ -248,4 +247,4 @@ The shared part — output streams, error codes, the keyring, the store, search 
 
 Pull requests, bug reports and ideas go to [issues](https://github.com/WireCatLabs/beeline-cli/issues).
 
-Apache License 2.0 — [LICENSE](LICENSE).
+Apache License 2.0 — [LICENSE](https://github.com/WireCatLabs/beeline-cli/blob/main/LICENSE).
