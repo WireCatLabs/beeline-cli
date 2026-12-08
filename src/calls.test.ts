@@ -266,6 +266,14 @@ it("reads the calls an earlier sync stored without writing to the store", async 
   expect(files.map((file) => [statSync(file).mtimeMs, statSync(file).size])).toEqual(before)
 })
 
+it("a local change to the stored calls, which the MCP read tool runs, still opens the store for writing", async () => {
+  process.env.BEELINE_TOKEN = "test-token"
+  beeline(() => Response.json([record(8)]))
+  expect((await ran(["work", "meetings", "sync", "--since-time", "2026-10-01T00:00:00Z"])).code).toBe(0)
+  const repaired = await ran(["work", "meetings", "repair", "--yes", "--json"])
+  expect(repaired.code, repaired.err).toBe(0)
+})
+
 it("a first read of a profile that never synced answers an empty list", async () => {
   const listed = await ran(["fresh", "meetings", "list", "--json"])
   expect(listed.code, listed.err).toBe(0)
