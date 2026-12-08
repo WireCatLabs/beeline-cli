@@ -25,7 +25,7 @@ const PIECES: Record<number, TimedText[]> = {
 }
 
 afterEach(() => {
-  delete process.env.BEELINE_TOKEN
+  delete process.env.WCBEELINE_TOKEN
 })
 
 it("merges both channels into one dialogue in order of who started speaking", () => {
@@ -53,7 +53,7 @@ it("keeps a piece inside the recording and drops one with no text", () => {
 })
 
 it("transcribes calls without a transcript, reports a failed one and leaves the rest for the next run", async () => {
-  process.env.BEELINE_TOKEN = "test-token"
+  process.env.WCBEELINE_TOKEN = "test-token"
   expect(
     (
       await run(["work", "meetings", "sync", "--since-time", "2026-10-01T00:00:00Z"], {

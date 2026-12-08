@@ -11,7 +11,7 @@ if (!command) {
   process.exit(2)
 }
 const home = mkdtempSync(join(tmpdir(), "beeline-sandbox-"))
-const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(XDG_|BEELINE_)/.test(name)))
+const env = Object.fromEntries(Object.entries(process.env).filter(([name]) => !/^(XDG_|WCBEELINE_)/.test(name)))
 const run = spawnSync(command, args, {
   stdio: "inherit",
   shell: process.platform === "win32",
@@ -27,10 +27,10 @@ const run = spawnSync(command, args, {
     XDG_CACHE_HOME: join(home, ".cache"),
     MESSAGING_STORE: join(home, "store.db"),
     WIRECAT_STATE_DIR: join(home, "wirecat"),
-    BEELINE_CONFIG_DIR: join(home, "beeline", "config"),
-    BEELINE_STATE_DIR: join(home, "beeline", "state"),
-    BEELINE_CACHE_DIR: join(home, "beeline", "cache"),
-    BEELINE_NO_UPDATE_CHECK: "1",
+    WCBEELINE_CONFIG_DIR: join(home, "beeline", "config"),
+    WCBEELINE_STATE_DIR: join(home, "beeline", "state"),
+    WCBEELINE_CACHE_DIR: join(home, "beeline", "cache"),
+    WCBEELINE_NO_UPDATE_CHECK: "1",
     // A throwaway HOME does not hide the keyring: D-Bus still reaches it.
     DBUS_SESSION_BUS_ADDRESS: "disabled:",
   },

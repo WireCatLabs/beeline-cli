@@ -29,14 +29,14 @@ const ran = async (argv: string[]) => {
 let folder: string
 
 beforeEach(async () => {
-  process.env.BEELINE_TOKEN = "test-token"
+  process.env.WCBEELINE_TOKEN = "test-token"
   folder = mkdtempSync(join(tmpdir(), "beeline-download-"))
   expect((await ran(["work", "meetings", "sync", "--since-time", "2026-10-01T00:00:00Z"])).code).toBe(0)
   asked.length = 0
 })
 
 afterEach(() => {
-  delete process.env.BEELINE_TOKEN
+  delete process.env.WCBEELINE_TOKEN
 })
 
 const firstCall = async () => {

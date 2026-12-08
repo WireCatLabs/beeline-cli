@@ -15,14 +15,14 @@ const ran = async (argv: string[], fetch?: unknown) => {
 }
 
 afterEach(() => {
-  delete process.env.BEELINE_TOKEN
-  rmSync(join(process.env.BEELINE_CONFIG_DIR ?? "", "config.json"), { force: true })
+  delete process.env.WCBEELINE_TOKEN
+  rmSync(join(process.env.WCBEELINE_CONFIG_DIR ?? "", "config.json"), { force: true })
 })
 
 it("a deny in the profile stops a read before any request to Beeline", async () => {
-  process.env.BEELINE_TOKEN = "test-token"
+  process.env.WCBEELINE_TOKEN = "test-token"
   const fetch = vi.fn(async () => Response.json([]))
-  const dir = process.env.BEELINE_CONFIG_DIR ?? ""
+  const dir = process.env.WCBEELINE_CONFIG_DIR ?? ""
   mkdirSync(dir, { recursive: true })
   writeFileSync(
     join(dir, "config.json"),
@@ -37,7 +37,7 @@ it("a deny in the profile stops a read before any request to Beeline", async () 
 })
 
 it("over MCP a denied command is listed as unavailable and refused", async () => {
-  const dir = process.env.BEELINE_CONFIG_DIR ?? ""
+  const dir = process.env.WCBEELINE_CONFIG_DIR ?? ""
   mkdirSync(dir, { recursive: true })
   writeFileSync(
     join(dir, "config.json"),
@@ -66,7 +66,7 @@ it.each([
   [["work", "meetings", "sync", "--since-time", "2026-10-01T00:00:00Z"]],
   [["work", "meetings", "transcribe"]],
 ])("--offline refuses %j before any request to Beeline", async (argv) => {
-  process.env.BEELINE_TOKEN = "test-token"
+  process.env.WCBEELINE_TOKEN = "test-token"
   const fetch = vi.fn(async () => Response.json([]))
   const refused = await ran(["--offline", ...argv, "--json"], fetch)
   expect(refused.code).toBe(5)

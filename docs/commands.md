@@ -5,7 +5,7 @@
 Every command, option and exit code, generated from the program itself. For the same list as JSON, run
 `beeline commands --json`.
 
-**The first word is the profile**, a name you choose: `beeline personal config show`. `BEELINE_PROFILE`
+**The first word is the profile**, a name you choose: `beeline personal config show`. `WCBEELINE_PROFILE`
 does the same for a whole shell session. No profile is assumed: a command that uses an account stops without one and
 lists the profiles on this computer.
 
@@ -73,7 +73,7 @@ beeline session start [options]
 
 ### `beeline session status`
 
-show where this profile's token comes from: BEELINE_TOKEN, the keyring or a file; never the token
+show where this profile's token comes from: WCBEELINE_TOKEN, the keyring or a file; never the token
 
 ```sh
 beeline session status [options]

@@ -101,7 +101,7 @@ export const UNTESTED: { command: string; option?: string; reason: string }[] = 
   {
     command: "mcp check",
     reason:
-      "starts `mcp serve` as a child process from the built entry, which vitest cannot; signed_in was checked by hand against dist/ with and without BEELINE_TOKEN",
+      "starts `mcp serve` as a child process from the built entry, which vitest cannot; signed_in was checked by hand against dist/ with and without WCBEELINE_TOKEN",
   },
   { command: "mcp check", option: "--permission", reason: SHARED_MCP },
   { command: "doctor", option: "--online", reason: SHARED_CORE },

@@ -34,11 +34,11 @@ const beeline = (answer: (url: URL) => Response) => {
 
 afterEach(() => {
   answering = undefined
-  delete process.env.BEELINE_TOKEN
+  delete process.env.WCBEELINE_TOKEN
 })
 
 it("syncs Beeline's call records into the store as meetings with a manager and a client", async () => {
-  process.env.BEELINE_TOKEN = "test-token"
+  process.env.WCBEELINE_TOKEN = "test-token"
   beeline(() => Response.json([record(1), record(2, { direction: "INBOUND" }), record(3)]))
 
   const synced = await ran(["work", "meetings", "sync", "--since-time", "2026-10-01T00:00:00Z", "--json"])
@@ -77,7 +77,7 @@ it("syncs Beeline's call records into the store as meetings with a manager and a
 })
 
 it("a read or a search on a profile that never synced answers empty and saves no account", async () => {
-  process.env.BEELINE_TOKEN = "test-token"
+  process.env.WCBEELINE_TOKEN = "test-token"
   beeline(() => Response.json([record(1)]))
   expect((await ran(["work", "meetings", "sync", "--since-time", "2026-10-01T00:00:00Z"])).code).toBe(0)
 
@@ -98,7 +98,7 @@ it("a read or a search on a profile that never synced answers empty and saves no
 })
 
 it("each sync asks again for the three hours before the last one began, so a call in progress then is not lost", async () => {
-  process.env.BEELINE_TOKEN = "test-token"
+  process.env.WCBEELINE_TOKEN = "test-token"
   vi.useFakeTimers({ toFake: ["Date"] })
   const lastSync = Date.UTC(2026, 9, 20, 12)
   vi.setSystemTime(lastSync)
@@ -156,7 +156,7 @@ it("session start --credential-storage file keeps the token out of the keyring",
 })
 
 it("session status --check asks Beeline inside its own recorded run", async () => {
-  process.env.BEELINE_TOKEN = "test-token"
+  process.env.WCBEELINE_TOKEN = "test-token"
   beeline(() => Response.json([]))
   const checked = await ran(["work", "session", "status", "--check", "--record", "--json"])
   expect(checked.code, checked.err).toBe(0)
@@ -168,7 +168,7 @@ it("session status --check asks Beeline inside its own recorded run", async () =
 })
 
 it("meetings sync asks Beeline inside its own recorded run", async () => {
-  process.env.BEELINE_TOKEN = "test-token"
+  process.env.WCBEELINE_TOKEN = "test-token"
   beeline(() => Response.json([record(1)]))
   const synced = await ran(["work", "meetings", "sync", "--since-time", "2026-10-01T00:00:00Z", "--record", "--json"])
   expect(synced.code, synced.err).toBe(0)
@@ -194,7 +194,7 @@ it("session list shows each profile here and whether it is signed in, without th
 
 it("stores the same call times whatever the machine's zone (WC-TIME-6)", async () => {
   const zone = process.env.TZ
-  process.env.BEELINE_TOKEN = "test-token"
+  process.env.WCBEELINE_TOKEN = "test-token"
   beeline(() => Response.json([record(41), record(42, { direction: "INBOUND" })]))
   const storedUnder = async (tz: string) => {
     process.env.TZ = tz
@@ -225,7 +225,7 @@ it("keeps the reasons a caller branches on in the error", async () => {
     message: expect.stringContaining("beeline work session start"),
   })
 
-  process.env.BEELINE_TOKEN = "test-token"
+  process.env.WCBEELINE_TOKEN = "test-token"
   beeline(() => new Response("{}", { status: 403 }))
   const refused = await ran(["work", "meetings", "sync", "--json"])
   expect(JSON.parse(refused.err).error).toMatchObject({
@@ -243,31 +243,31 @@ it("keeps the reasons a caller branches on in the error", async () => {
 })
 
 it("session start refuses a profile named after a command before it asks for a token", async () => {
-  process.env.BEELINE_PROFILE = "meetings"
+  process.env.WCBEELINE_PROFILE = "meetings"
   const fetch = beeline(() => Response.json([]))
   const refused = await ran(["session", "start", "--json"], { keyring: memoryKeyring(), stdin: Readable.from(["x\n"]) })
-  delete process.env.BEELINE_PROFILE
+  delete process.env.WCBEELINE_PROFILE
   expect(refused.code).toBe(2)
   expect(fetch).not.toHaveBeenCalled()
 })
 
 it("reads the calls an earlier sync stored without writing to the store", async () => {
-  process.env.BEELINE_TOKEN = "test-token"
+  process.env.WCBEELINE_TOKEN = "test-token"
   beeline(() => Response.json([record(7)]))
   expect((await ran(["work", "meetings", "sync", "--since-time", "2026-10-01T00:00:00Z"])).code).toBe(0)
   const files = [storePath(process.env), `${storePath(process.env)}-wal`].filter((file) => existsSync(file))
   const before = files.map((file) => [statSync(file).mtimeMs, statSync(file).size])
 
-  process.env.BEELINE_READ_ONLY = "1"
+  process.env.WCBEELINE_READ_ONLY = "1"
   const listed = await ran(["work", "meetings", "list", "--json"])
-  delete process.env.BEELINE_READ_ONLY
+  delete process.env.WCBEELINE_READ_ONLY
   expect(listed.code, listed.err).toBe(0)
   expect(JSON.parse(listed.out).items.length).toBeGreaterThan(0)
   expect(files.map((file) => [statSync(file).mtimeMs, statSync(file).size])).toEqual(before)
 })
 
 it("a local change to the stored calls, which the MCP read tool runs, still opens the store for writing", async () => {
-  process.env.BEELINE_TOKEN = "test-token"
+  process.env.WCBEELINE_TOKEN = "test-token"
   beeline(() => Response.json([record(8)]))
   expect((await ran(["work", "meetings", "sync", "--since-time", "2026-10-01T00:00:00Z"])).code).toBe(0)
   const repaired = await ran(["work", "meetings", "repair", "--yes", "--json"])
@@ -283,8 +283,8 @@ it("a first read of a profile that never synced answers an empty list", async ()
 it("under the read-only lock a read on a new machine answers empty and creates no store; a sync still writes", async () => {
   const store = join(mkdtempSync(join(tmpdir(), "new-machine-")), "wirecat.db")
   vi.stubEnv("MESSAGING_STORE", store)
-  vi.stubEnv("BEELINE_READ_ONLY", "1")
-  vi.stubEnv("BEELINE_TOKEN", "test-token")
+  vi.stubEnv("WCBEELINE_READ_ONLY", "1")
+  vi.stubEnv("WCBEELINE_TOKEN", "test-token")
   try {
     const listed = await ran(["fresh", "meetings", "list", "--json"])
     expect(listed.code, listed.err).toBe(0)
@@ -300,7 +300,7 @@ it("under the read-only lock a read on a new machine answers empty and creates n
 })
 
 it("a sync stopped by its budget keeps what it saved, says how to go on, and the next one picks up the rest", async () => {
-  process.env.BEELINE_TOKEN = "test-token"
+  process.env.WCBEELINE_TOKEN = "test-token"
   const calls = [record(51), record(52), record(53)]
   beeline(() => Response.json(calls))
   // Eight seconds less cli-core's five-second margin leave room for one meeting at its two seconds a request.
@@ -323,7 +323,7 @@ it("a sync stopped by its budget keeps what it saved, says how to go on, and the
 })
 
 it("--lookback-days widens the three-hour overlap instead of adding to it", async () => {
-  process.env.BEELINE_TOKEN = "test-token"
+  process.env.WCBEELINE_TOKEN = "test-token"
   const fetch = beeline(() => Response.json([]))
   const since = "2026-10-10T00:00:00.000Z"
   expect((await ran(["lookback", "meetings", "sync", "--since-time", since, "--lookback-days", "1"])).code).toBe(0)
@@ -332,7 +332,7 @@ it("--lookback-days widens the three-hour overlap instead of adding to it", asyn
 })
 
 it("--rescan reads the last 30 days and the overlap again, whatever the cursor says", async () => {
-  process.env.BEELINE_TOKEN = "test-token"
+  process.env.WCBEELINE_TOKEN = "test-token"
   vi.useFakeTimers({ toFake: ["Date"] })
   const now = Date.UTC(2026, 10, 1)
   vi.setSystemTime(now)
@@ -345,7 +345,7 @@ it("--rescan reads the last 30 days and the overlap again, whatever the cursor s
 })
 
 it("meetings export prints under the read-only lock and writes a file only in the run work folder", async () => {
-  process.env.BEELINE_TOKEN = "test-token"
+  process.env.WCBEELINE_TOKEN = "test-token"
   beeline(() => Response.json([record(61)]))
   expect((await ran(["export", "meetings", "sync", "--since-time", "2026-10-01T00:00:00Z"])).code).toBe(0)
   const id = String(JSON.parse((await ran(["export", "meetings", "list", "--json"])).out).items[0].id)
@@ -353,14 +353,14 @@ it("meetings export prints under the read-only lock and writes a file only in th
   const before = files.map((file) => [statSync(file).mtimeMs, statSync(file).size])
 
   const work = mkdtempSync(join(tmpdir(), "beeline-work-"))
-  process.env.BEELINE_READ_ONLY = "1"
-  process.env.BEELINE_WORK_FOLDER = work
+  process.env.WCBEELINE_READ_ONLY = "1"
+  process.env.WCBEELINE_WORK_FOLDER = work
   const printed = await ran(["export", "meetings", "export", id, "--json"])
   const outside = await ran(["export", "meetings", "export", id, "--output", join(tmpdir(), "outside.md"), "--json"])
   const output = join(work, "call.md")
   const lockedWrite = await ran(["export", "meetings", "export", id, "--output", output, "--json"])
-  delete process.env.BEELINE_READ_ONLY
-  delete process.env.BEELINE_WORK_FOLDER
+  delete process.env.WCBEELINE_READ_ONLY
+  delete process.env.WCBEELINE_WORK_FOLDER
   expect(printed.code, printed.err).toBe(0)
   expect(JSON.parse(printed.out).item.content).toContain("#")
   expect(JSON.parse(outside.err).error.reason).toBe("read-only.output-outside")
@@ -404,7 +404,7 @@ it("account remove forgets the token and keeps or deletes the profile's calls", 
 })
 
 it("a call with no transcript says so and how to make one, also for a call too short to be picked", async () => {
-  process.env.BEELINE_TOKEN = "test-token"
+  process.env.WCBEELINE_TOKEN = "test-token"
   beeline(() => Response.json([record(901, { duration: 10_000 }), record(902, { duration: 3_000 })]))
   expect((await ran(["plain", "meetings", "sync", "--since-time", "2026-10-01T00:00:00Z"])).code).toBe(0)
   const listed = JSON.parse((await ran(["plain", "meetings", "list", "--json"])).out).items as {
@@ -449,7 +449,7 @@ const clientOf = async (number: string) => {
 }
 
 it("a sync links a call to the b24 contact with the same mobile number", async () => {
-  process.env.BEELINE_TOKEN = "test-token"
+  process.env.WCBEELINE_TOKEN = "test-token"
   await crmContact("501", "Client Mobile", "8 (900) 000-00-01")
   beeline(() => Response.json([record(501, { phone: "9000000001" })]))
 
@@ -460,7 +460,7 @@ it("a sync links a call to the b24 contact with the same mobile number", async (
 })
 
 it("a call from a landline only proposes the b24 contact with that number", async () => {
-  process.env.BEELINE_TOKEN = "test-token"
+  process.env.WCBEELINE_TOKEN = "test-token"
   await crmContact("502", "Office Landline", "8 (495) 000-00-01")
   beeline(() => Response.json([record(502, { phone: "4950000001" })]))
 
@@ -487,7 +487,7 @@ it("reads Beeline's 10-digit national number as Russian and leaves an extension 
 })
 
 it("a bare meetings list pages by the profile's configured limit, not a number of its own", async () => {
-  process.env.BEELINE_TOKEN = "test-token"
+  process.env.WCBEELINE_TOKEN = "test-token"
   beeline(() => Response.json([record(1), record(2), record(3)]))
   expect((await ran(["paged", "meetings", "sync", "--since-time", "2026-10-01T00:00:00Z", "--json"])).code).toBe(0)
   expect((await ran(["paged", "config", "set", "limit", "2", "--json"])).code).toBe(0)

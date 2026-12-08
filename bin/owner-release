@@ -20,7 +20,7 @@
 # 7. Runs bin/release, which checks again and starts the release workflow: GitHub Actions publishes to npm through
 #    trusted publishing, tags the version and makes the GitHub release. No npm token is needed; gh must be signed in.
 #
-# The Beeline token is BEELINE_TOKEN when it is set, else the keyring entry `session start` keeps (service
+# The Beeline token is WCBEELINE_TOKEN when it is set, else the keyring entry `session start` keeps (service
 # beeline-cli, username token:<profile>). It reaches only the beeline runs, through their environment; it is never
 # printed.
 
@@ -156,13 +156,13 @@ def beeline(env, profile, *args)
 end
 
 def beeline_token(profile)
-  token = ENV["BEELINE_TOKEN"].to_s
+  token = ENV["WCBEELINE_TOKEN"].to_s
   if token.empty?
     token, = Open3.capture2("secret-tool", "lookup", "service", KEYRING_SERVICE, "username", "token:#{profile}",
                             err: File::NULL)
   end
   token = token.chomp
-  abort "no token for profile #{profile} in the keyring; a token kept in a file is not read here: export BEELINE_TOKEN" if token.empty?
+  abort "no token for profile #{profile} in the keyring; a token kept in a file is not read here: export WCBEELINE_TOKEN" if token.empty?
   token
 end
 
@@ -178,8 +178,8 @@ def live_check(profile)
       "XDG_CACHE_HOME" => File.join(sandbox, "cache"),
       "MESSAGING_STORE" => File.join(sandbox, "wirecat.db"),
       "DBUS_SESSION_BUS_ADDRESS" => "disabled:",
-      "BEELINE_NO_UPDATE_CHECK" => "1",
-      "BEELINE_TOKEN" => token,
+      "WCBEELINE_NO_UPDATE_CHECK" => "1",
+      "WCBEELINE_TOKEN" => token,
     }
 
     step "beeline #{profile} session status --check"

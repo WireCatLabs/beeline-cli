@@ -93,7 +93,7 @@ beforeEach(async () => {
   heard = []
   addressed = []
   keyring = memoryKeyring()
-  process.env.BEELINE_TOKEN = "test-token"
+  process.env.WCBEELINE_TOKEN = "test-token"
   process.env.OPENAI_API_KEY = KEY
   expect((await ran(["work", "meetings", "sync", "--since-time", "2026-10-01T00:00:00Z"])).code).toBe(0)
 })
@@ -105,7 +105,7 @@ afterEach(async () => {
     await ran(["config", "unset", setting, "--defaults", "--json"])
   }
   vi.unstubAllEnvs()
-  delete process.env.BEELINE_TOKEN
+  delete process.env.WCBEELINE_TOKEN
   delete process.env.OPENAI_API_KEY
 })
 

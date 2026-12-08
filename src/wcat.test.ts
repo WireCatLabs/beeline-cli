@@ -49,7 +49,7 @@ describe("--wcat-describe", () => {
       wcat_describe: 2,
       name: "beeline",
       desktop: {
-        storage: { app: "beeline-cli", env: "BEELINE" },
+        storage: { app: "beeline-cli", env: "WCBEELINE" },
         sync: { run: ["{profile}", "meetings", "sync", "--record", "--json"] },
       },
     })

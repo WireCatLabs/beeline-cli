@@ -114,7 +114,7 @@ Measured from the test run (`coverage/argv.jsonl`), not searched for — see
 | `mcp add` |  | ⛔ | cli-core's appMcpCommand, tested in cli-core; beeline supplies only the instructions and signedIn (src/mcp.test.ts) |
 | `mcp add` | `--allow-writes` | ⛔ | cli-core's appMcpCommand, tested in cli-core; beeline supplies only the instructions and signedIn (src/mcp.test.ts) |
 | `mcp add` | `--permission` | ⛔ | cli-core's appMcpCommand, tested in cli-core; beeline supplies only the instructions and signedIn (src/mcp.test.ts) |
-| `mcp check` |  | ⛔ | starts `mcp serve` as a child process from the built entry, which vitest cannot; signed_in was checked by hand against dist/ with and without BEELINE_TOKEN |
+| `mcp check` |  | ⛔ | starts `mcp serve` as a child process from the built entry, which vitest cannot; signed_in was checked by hand against dist/ with and without WCBEELINE_TOKEN |
 | `mcp check` | `--permission` | ⛔ | cli-core's appMcpCommand, tested in cli-core; beeline supplies only the instructions and signedIn (src/mcp.test.ts) |
 | `upgrade` |  | ✅ |  |
 | `upgrade` | `--check` | ✅ |  |

@@ -866,7 +866,7 @@
     "storeReset": null,
     "storage": {
       "app": "beeline-cli",
-      "env": "BEELINE"
+      "env": "WCBEELINE"
     },
     "settings": null,
     "accountRemove": {
