@@ -54,7 +54,7 @@ const clientOfMeeting = (call: string) =>
   )
 
 afterEach(() => {
-  delete process.env.BEELINE_TOKEN
+  delete process.env.WCBEELINE_TOKEN
 })
 
 it("names the current id of each old caller id and leaves the E.164 ones", () => {
@@ -80,7 +80,7 @@ it("names the current id of each old caller id and leaves the E.164 ones", () =>
 })
 
 it("a sync moves the callers an older build stored to their E.164 ids, merging into one already there", async () => {
-  process.env.BEELINE_TOKEN = "test-token"
+  process.env.WCBEELINE_TOKEN = "test-token"
   const first = await sync([
     record(701, { phone: "9000000001" }),
     record(702, { phone: "9000000002" }),
@@ -123,7 +123,7 @@ it("a sync moves the callers an older build stored to their E.164 ids, merging i
 })
 
 it("merges an old caller id into the E.164 id a newer sync already stored", async () => {
-  process.env.BEELINE_TOKEN = "test-token"
+  process.env.WCBEELINE_TOKEN = "test-token"
   expect((await sync([record(801, { phone: "9000000004" }), record(802, { phone: "9000000005" })])).code).toBe(0)
   sql((db) =>
     db
@@ -138,7 +138,7 @@ it("merges an old caller id into the E.164 id a newer sync already stored", asyn
 })
 
 it("a sync moves an extension from its old phone: id to number:, merging into one already there", async () => {
-  process.env.BEELINE_TOKEN = "test-token"
+  process.env.WCBEELINE_TOKEN = "test-token"
   const first = await sync([
     record(1001, { phone: "1001" }),
     record(1002, { phone: "1002" }),
@@ -178,7 +178,7 @@ it("a sync moves an extension from its old phone: id to number:, merging into on
 })
 
 it("a call synced again gets its direction, the client's number and a corrected title", async () => {
-  process.env.BEELINE_TOKEN = "test-token"
+  process.env.WCBEELINE_TOKEN = "test-token"
   const call = record(901, { phone: "9000000006", direction: "INBOUND" })
   expect((await sync([call])).code).toBe(0)
   // As an older build stored it: a `+` before the national number, no call fields.

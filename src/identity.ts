@@ -8,7 +8,7 @@ export const PACKAGE = "@wirecat/beeline-cli"
 export const IDENTITY: AppIdentity = {
   command: "beeline",
   appName: "beeline-cli",
-  envPrefix: "BEELINE",
+  envPrefix: "WCBEELINE",
   description: "Beeline Cloud PBX call recordings as meetings: sync, transcribe on this computer, search and export",
   version: VERSION,
   issues: "https://github.com/WireCatLabs/beeline-cli/issues/new",

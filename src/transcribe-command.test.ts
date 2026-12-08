@@ -37,12 +37,12 @@ const speech = (overrides: Partial<Speech> = {}): Speech => ({
 })
 
 beforeEach(async () => {
-  process.env.BEELINE_TOKEN = "test-token"
+  process.env.WCBEELINE_TOKEN = "test-token"
   expect((await ran(["work", "meetings", "sync", "--since-time", "2026-10-01T00:00:00Z"])).code).toBe(0)
 })
 
 afterEach(() => {
-  delete process.env.BEELINE_TOKEN
+  delete process.env.WCBEELINE_TOKEN
 })
 
 it("transcribes the newest calls of five seconds or more, at most --max-meetings, and says how many remain", async () => {
@@ -240,9 +240,9 @@ it("every command that takes a call takes the ref meetings list prints as well a
 
 it("indexes what it transcribed, so a search that may not write finds it", async () => {
   expect((await ran(["work", "meetings", "transcribe", "--replace", "--json"], { speech: speech() })).code).toBe(0)
-  process.env.BEELINE_READ_ONLY = "1"
+  process.env.WCBEELINE_READ_ONLY = "1"
   const found = await ran(["work", "search", "meetings", "Здравствуйте", "--json"])
-  delete process.env.BEELINE_READ_ONLY
+  delete process.env.WCBEELINE_READ_ONLY
   expect(found.code, found.err).toBe(0)
   expect(JSON.parse(found.out).items.length).toBeGreaterThan(0)
 })

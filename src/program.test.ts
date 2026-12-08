@@ -38,7 +38,7 @@ it("doctor answers without a config file", async () => {
 })
 
 const withConfig = async (text: string, check: (config: unknown) => void) => {
-  const dir = process.env.BEELINE_CONFIG_DIR ?? ""
+  const dir = process.env.WCBEELINE_CONFIG_DIR ?? ""
   mkdirSync(dir, { recursive: true })
   writeFileSync(join(dir, "config.json"), text)
   try {
@@ -68,7 +68,7 @@ it("doctor reports an unknown setting with the command that removes it", async (
 it("doctor reports settings an environment variable breaks, and still answers", async () => {
   const out: string[] = []
   const code = await run(["doctor", "--json"], {
-    env: { ...process.env, BEELINE_EMBEDDING_DIMS: "many" },
+    env: { ...process.env, WCBEELINE_EMBEDDING_DIMS: "many" },
     streams: { data: (text) => out.push(text), diagnostic: () => {} },
     tty: false,
   })
@@ -79,7 +79,7 @@ it("doctor reports settings an environment variable breaks, and still answers", 
 it.skipIf(process.platform === "win32")(
   "doctor names a config file and folder others can read, with the chmod that fixes each",
   async () => {
-    const dir = process.env.BEELINE_CONFIG_DIR ?? ""
+    const dir = process.env.WCBEELINE_CONFIG_DIR ?? ""
     const file = join(dir, "config.json")
     mkdirSync(dir, { recursive: true })
     writeFileSync(file, "{}")

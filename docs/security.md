@@ -18,7 +18,7 @@ What WireCat CLIs share — the keyring, permissions, MCP, run records and what 
   and delete every recording of the PBX, so treat it like a password.
 - `beeline work session start` reads it hidden or from stdin, checks it against Beeline, and only then keeps it in
   the system keyring. Where the keyring fails, it goes to a file only you can read, and `beeline` says so once.
-  `BEELINE_TOKEN` in the environment is read before both.
+  `WCBEELINE_TOKEN` in the environment is read before both.
 - The token is sent only in the `X-MPBX-API-AUTH-TOKEN` request header. It never appears in a link, an error, a run
   record or the output. From what Beeline answers with an error, only its short error code is kept: its description
   can quote a phone number.
@@ -37,7 +37,7 @@ What WireCat CLIs share — the keyring, permissions, MCP, run records and what 
   profile's `transcribe_url`, else the shared setting's address, else the shared AI model's, else OpenAI, and the run
   says where on
   stderr before the first piece goes. The call's number, names, times and the file name are not sent. The key stays
-  in the system keyring. `BEELINE_READ_ONLY=1` and WireCat's local-only switch refuse it. Recording a call and sending
+  in the system keyring. `WCBEELINE_READ_ONLY=1` and WireCat's local-only switch refuse it. Recording a call and sending
   it to a service may need the consent of the people on it.
 
 ## What the store keeps

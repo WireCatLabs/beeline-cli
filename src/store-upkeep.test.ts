@@ -39,11 +39,11 @@ const json = async (...argv: string[]) => {
 
 afterEach(() => {
   upkeeps.length = 0
-  delete process.env.BEELINE_TOKEN
+  delete process.env.WCBEELINE_TOKEN
 })
 
 it("names beeline store migrate for calls not indexed yet, and store migrate indexes them", async () => {
-  process.env.BEELINE_TOKEN = "test-token"
+  process.env.WCBEELINE_TOKEN = "test-token"
   await json("work", "meetings", "sync", "--since-time", "2026-10-01T00:00:00Z")
   const store = await openBeelineStore(process.env)
   const input = sampleMeeting()
@@ -70,7 +70,7 @@ it("names beeline store migrate for calls not indexed yet, and store migrate ind
 })
 
 it("a sync builds every search index to the end, not only for the second a store's close allows", async () => {
-  process.env.BEELINE_TOKEN = "test-token"
+  process.env.WCBEELINE_TOKEN = "test-token"
   await json("work", "meetings", "sync", "--since-time", "2026-10-01T00:00:00Z")
   const full = upkeeps.filter(({ terms }) => terms !== false)
   expect(full).toHaveLength(1)

@@ -168,8 +168,8 @@ beeline work account remove --keep-data  # forget the profile here; --delete-dat
 
 The token comes from the Cloud PBX cabinet, <https://cloudpbx.beeline.ru/>: Услуги → Интеграции → Интеграция по API.
 `beeline work setup` walks through it step by step. `beeline` keeps the token in the system keyring. Where the keyring
-fails, it uses a private file and says so once. `BEELINE_TOKEN` in the environment is read first.
-`BEELINE_PROFILE=work` names the profile for a whole shell session.
+fails, it uses a private file and says so once. `WCBEELINE_TOKEN` in the environment is read first.
+`WCBEELINE_PROFILE=work` names the profile for a whole shell session.
 
 ## Settings and permissions
 
@@ -181,7 +181,7 @@ beeline work config set permissions.meetings.sync deny    # this profile never a
 beeline work meetings sync --dry-run                       # what it would do and the permission it needs
 ```
 
-`BEELINE_READ_ONLY=1` refuses every command that changes your sign-in, your settings, the agent setup or the stored
+`WCBEELINE_READ_ONLY=1` refuses every command that changes your sign-in, your settings, the agent setup or the stored
 meetings: `session start` and `end`, `config set`, `unset`, `migrate` and `repair`, `skill install`, `mcp add` and
 `revoke`, `meetings repair`, and `upgrade`. It lets through what only adds: `meetings sync` still
 fetches new calls into the store, `meetings transcribe` adds transcripts (with `--replace`, the old one stays in the

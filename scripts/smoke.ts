@@ -69,12 +69,12 @@ try {
     NODE_OPTIONS: "",
     HOME: temp,
     DBUS_SESSION_BUS_ADDRESS: "disabled:",
-    BEELINE_CONFIG_DIR: join(temp, "config"),
-    BEELINE_STATE_DIR: join(temp, "state"),
-    BEELINE_CACHE_DIR: join(temp, "cache"),
+    WCBEELINE_CONFIG_DIR: join(temp, "config"),
+    WCBEELINE_STATE_DIR: join(temp, "state"),
+    WCBEELINE_CACHE_DIR: join(temp, "cache"),
     WIRECAT_STATE_DIR: join(temp, "wirecat"),
     MESSAGING_STORE: join(temp, "never-owner.db"),
-    BEELINE_NO_UPDATE_CHECK: "1",
+    WCBEELINE_NO_UPDATE_CHECK: "1",
   }
   const bin = join(installed, "node_modules", name, "dist/bin/beeline.js")
   const run = (args: string[]) =>
