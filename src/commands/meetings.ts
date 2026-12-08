@@ -5,7 +5,7 @@ import {
   addMeetingSearchCommand,
   baseContext,
   environmentOf,
-  fetchesOnly,
+  fileOptionOf,
   hasSharedContract,
   inCommandRun,
   isBody,
@@ -23,7 +23,6 @@ import {
   pagingOf,
   parseMeetingReference,
   type RunOptions,
-  readsOverMcp,
   refuseOffline,
   renderAnswer,
   runBudgetOf,
@@ -281,7 +280,7 @@ export const meetingsMount = () => {
         import("../call-source.js"),
       ])
       // A command whose only write is a file (`meetings export --output`) leaves the store as it was.
-      const reads = metaOf(at).effects?.local === "read" || (readsOverMcp(at) && !fetchesOnly(at))
+      const reads = metaOf(at).effects?.local === "read" || fileOptionOf(at) !== undefined
       // A read saves no account: a mistyped profile leaves no trace in the store.
       const { store, accountId } = await openProfileStore({
         app: IDENTITY,

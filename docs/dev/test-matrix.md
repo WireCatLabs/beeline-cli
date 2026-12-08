@@ -7,7 +7,7 @@ ran it · ⛔ not tested offline, with the reason and where it is checked instea
 Measured from the test run (`coverage/argv.jsonl`), not searched for — see
 [TESTING.md](TESTING.md) for how, and for the states and failures that cut across commands.
 
-**85 ✅ · 69 ⛔ · 0 ❌** — 54 commands, 100 options.
+**87 ✅ · 67 ⛔ · 0 ❌** — 54 commands, 100 options.
 
 | Command | Option | | Note |
 |---|---|---|---|
@@ -52,8 +52,8 @@ Measured from the test run (`coverage/argv.jsonl`), not searched for — see
 | `meetings sync` | `--rescan` | ✅ |  |
 | `meetings sync` | `--query` | ⛔ | cli-core's shared meetings command, tested in cli-core's src/meetings/cli; beeline supplies only the store and the call source (src/calls.test.ts) |
 | `meetings sync` | `--meeting` | ⛔ | cli-core's shared meetings command, tested in cli-core's src/meetings/cli; beeline supplies only the store and the call source (src/calls.test.ts) |
-| `meetings repair` |  | ⛔ | cli-core's shared meetings command, tested in cli-core's src/meetings/cli; beeline supplies only the store and the call source (src/calls.test.ts) |
-| `meetings repair` | `--yes` | ⛔ | cli-core's shared meetings command, tested in cli-core's src/meetings/cli; beeline supplies only the store and the call source (src/calls.test.ts) |
+| `meetings repair` |  | ✅ |  |
+| `meetings repair` | `--yes` | ✅ |  |
 | `meetings transcribe` |  | ✅ |  |
 | `meetings transcribe` | `--replace` | ✅ |  |
 | `meetings transcribe` | `--max-meetings` | ✅ |  |
