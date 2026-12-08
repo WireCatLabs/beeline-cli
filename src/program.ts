@@ -10,7 +10,6 @@ import {
   commandsCommand,
   configCommand,
   createProgram as createSharedProgram,
-  destroysLocalData,
   type FirstScreen,
   guideCommand,
   hasSharedContract,
@@ -63,10 +62,7 @@ const mcpCommand = () =>
 /** cli-core's shared `store` group with `store migrate`, the step a search names for calls not indexed yet. */
 const storeCommand = (): Command => {
   const store = sharedStoreCommand(IDENTITY).addCommand(
-    destroysLocalData(storeMigrateCommand({ app: IDENTITY })).option(
-      "--json",
-      "print JSON; --json=id,title keeps only those fields",
-    ),
+    storeMigrateCommand({ app: IDENTITY }).option("--json", "print JSON; --json=id,title keeps only those fields"),
   )
   for (const leaf of store.commands.filter((one) => ["info", "migrate"].includes(one.name()))) {
     const change = (one: Command) => {

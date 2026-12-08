@@ -5,6 +5,7 @@ import {
   addMeetingSearchCommand,
   baseContext,
   environmentOf,
+  fileOptionOf,
   hasSharedContract,
   inCommandRun,
   isBody,
@@ -53,8 +54,6 @@ const isRecord = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value)
 /** The commands that save calls in bulk; each builds the search indexes to the end before the store closes. */
 const INDEXED_AFTER = new Set(["meetings sync", "meetings transcribe"])
-// What cli-core marked with `newFileOutput`: `readsOverMcp` now also covers local writes, so it cannot tell them apart.
-const FILE_ONLY = new WeakSet<Command>()
 const LIST_KEYS = new Set(["items", "page", "limit", "hasMore", "meta"])
 const ITEM_KEYS = new Set(["item", "missing", "meta"])
 
@@ -177,10 +176,7 @@ export const meetingsMount = () => {
       return need().source()
     },
     inRun: inCommandRun,
-    newFileOutput: (command, option) => {
-      FILE_ONLY.add(command)
-      writesNewFileOnlyWith(command, option)
-    },
+    newFileOutput: writesNewFileOnlyWith,
     writeFile: writeNewFile,
     budgetOf: runBudgetOf,
     pagingOf,
@@ -232,15 +228,15 @@ export const meetingsMount = () => {
           },
         }),
       )
-      const download = downloadCommand({
-        store: () => need().store.meetings,
-        accountId: () => need().accountId,
-        api: () => need().api(),
-        meetingId,
-        write: (saved, command) => answers.push(() => renderAnswer(command, outputFor(command), itemOf(saved))),
-      })
-      FILE_ONLY.add(download)
-      meetings?.addCommand(download)
+      meetings?.addCommand(
+        downloadCommand({
+          store: () => need().store.meetings,
+          accountId: () => need().accountId,
+          api: () => need().api(),
+          meetingId,
+          write: (saved, command) => answers.push(() => renderAnswer(command, outputFor(command), itemOf(saved))),
+        }),
+      )
       for (const group of holder.commands) {
         if (group.commands.length && !hasSharedContract(group)) annotate(group, { effects: NO_EFFECTS })
         for (const leaf of leaves(group)) {
@@ -284,7 +280,7 @@ export const meetingsMount = () => {
         import("../call-source.js"),
       ])
       // A command whose only write is a file (`meetings export --output`) leaves the store as it was.
-      const reads = metaOf(at).effects?.local === "read" || FILE_ONLY.has(at)
+      const reads = metaOf(at).effects?.local === "read" || fileOptionOf(at) !== undefined
       // A read saves no account: a mistyped profile leaves no trace in the store.
       const { store, accountId } = await openProfileStore({
         app: IDENTITY,
