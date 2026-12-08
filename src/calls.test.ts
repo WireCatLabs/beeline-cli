@@ -267,7 +267,7 @@ it("reads the calls an earlier sync stored without writing to the store", async 
 })
 
 it("a local change to the stored calls, which the MCP read tool runs, still opens the store for writing", async () => {
-  process.env.BEELINE_TOKEN = "test-token"
+  process.env.WCBEELINE_TOKEN = "test-token"
   beeline(() => Response.json([record(8)]))
   expect((await ran(["work", "meetings", "sync", "--since-time", "2026-10-01T00:00:00Z"])).code).toBe(0)
   const repaired = await ran(["work", "meetings", "repair", "--yes", "--json"])
