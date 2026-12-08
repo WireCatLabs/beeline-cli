@@ -28,8 +28,8 @@ leaves Hermes out. `beeline work mcp serve` serves the profile's commands over M
 claude mcp add beeline -- beeline work mcp serve
 ```
 
-The server offers every command but `mcp` itself, `session start`, `session end` and `account remove`, the ones that
-write included. The profile's permissions decide what runs; see [settings](configuration.md#permissions).
+The server offers every command but `mcp` itself, `setup`, `session start`, `session end`, `account remove` and
+`meetings download`, which writes a file only you name, the ones that write included. The profile's permissions decide what runs; see [settings](configuration.md#permissions).
 
 For ChatGPT and Claude in the browser,
 `beeline work mcp serve --http --public-url https://laptop.example.ts.net` serves on `127.0.0.1` (port 8765, or
