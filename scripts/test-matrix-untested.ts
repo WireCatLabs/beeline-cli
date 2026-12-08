@@ -104,8 +104,6 @@ export const UNTESTED: { command: string; option?: string; reason: string }[] = 
       "starts `mcp serve` as a child process from the built entry, which vitest cannot; signed_in was checked by hand against dist/ with and without BEELINE_TOKEN",
   },
   { command: "mcp check", option: "--permission", reason: SHARED_MCP },
-  { command: "meetings repair", reason: SHARED_MEETINGS },
-  { command: "meetings repair", option: "--yes", reason: SHARED_MEETINGS },
   { command: "doctor", option: "--online", reason: SHARED_CORE },
   { command: "config migrate", reason: SHARED_CORE },
   { command: "store recover", reason: SHARED_CORE },
