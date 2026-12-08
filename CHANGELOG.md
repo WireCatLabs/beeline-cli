@@ -2,6 +2,30 @@
 
 Notable changes to `@wirecat/beeline-cli`. One section per version, newest first.
 
+## 0.12.3 — 08.12.2026
+
+### Added
+
+- **Search by meaning embeds on the GPU, 3-5x faster where a GPU answers.** `embeddinggemma-gpu` is the default text
+  model now. The first use downloads it (334 MB) and llama.cpp (46-89 MB). The store moves to it one part per sync,
+  and search reads the earlier vectors until the move is done. A model chosen with `models set` never moves.
+- **Write switches.** `beeline config set writes off` stops beeline's writes, `beeline config set writes.all off` stops
+  every WireCat tool's. A refused write names the line the owner runs to allow it.
+- **The MCP server runs calls side by side**: a search no longer waits behind a sync.
+- **`mcp add hermes`** adds beeline's MCP server to Hermes Agent.
+- **WireCat names beeline among its tools**, beside pbx.
+- **beeline's MCP server is listed in the official MCP Registry as `dev.wirecat/beeline-cli`**, from the next
+  release on, like the other WireCat tools. MCP directories copy their entries from the registry.
+
+### Fixed
+
+- **beeline and wcat no longer embed one shared store again and again.** wcat moves a shared store to the new default
+  model and drops the old vectors. beeline on the older core embedded them again, in a loop with wcat. beeline also
+  reads a store that newer WireCat tools have migrated.
+- **`BEELINE_TOKEN` no longer writes as the wrong account.** With several profiles on the computer, a write refuses
+  the variable and names the profiles; reads go on.
+- Built on @wirecat/cli-core 3.17.5 and @wirecat/cli-base 3.3.1 (were 3.12.0 and 3.2.9).
+
 ## 0.12.2 — 06.12.2026
 
 ### Fixed
