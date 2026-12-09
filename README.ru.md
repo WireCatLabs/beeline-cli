@@ -125,7 +125,7 @@ beeline skill install
 Приложение без терминала, например Claude Desktop или Cursor, подключается к серверу MCP:
 
 ```sh
-beeline work mcp add claude-code --allow-writes
+beeline work mcp add claude-code
 beeline work mcp check
 ```
 
