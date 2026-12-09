@@ -479,6 +479,45 @@ it("a call from a landline only proposes the b24 contact with that number", asyn
   }
 })
 
+it("calls from a hidden number have no client, so they never merge into one person", async () => {
+  process.env.WCBEELINE_TOKEN = "test-token"
+  beeline(() =>
+    Response.json([
+      record(601, { phone: "anonymous" }),
+      record(602, { phone: "" }),
+      record(603, { phone: "9000000003" }),
+    ]),
+  )
+  // A profile of its own: the calls other tests synced share this file's store.
+  const synced = await ran(["hidden", "meetings", "sync", "--since-time", "2026-10-01T00:00:00Z", "--json"])
+  expect(synced.code, synced.err).toBe(0)
+
+  const listed = JSON.parse((await ran(["hidden", "meetings", "list", "--json"])).out).items as {
+    id: number
+    title: string
+  }[]
+  expect(listed.map((one) => one.title.split(" ↔ ")[1]).sort()).toEqual([
+    "+79000000003",
+    "скрытый номер",
+    "скрытый номер",
+  ])
+  const roles = await Promise.all(
+    listed.map(async ({ id }) => {
+      const shown = JSON.parse((await ran(["hidden", "meetings", "show", String(id), "--json"])).out).item
+      return (shown.participants as { role: string }[]).map((one) => one.role).sort()
+    }),
+  )
+  expect(roles.sort()).toEqual([["client", "manager"], ["manager"], ["manager"]])
+  const store = await openBeelineStore(process.env, { readOnly: true })
+  try {
+    for (const id of ["number:anonymous", "number:"])
+      expect(await store.people.personOf({ provider: "beeline", id })).toBeUndefined()
+    expect(await store.people.personOf({ provider: "beeline", id: "phone:+79000000003" })).toBeDefined()
+  } finally {
+    await store.close()
+  }
+})
+
 it("reads Beeline's 10-digit national number as Russian and leaves an extension or a foreign number alone", () => {
   for (const raw of ["9000000001", "79000000001", "89000000001", "+79000000001"])
     expect(clientPhone(raw)).toBe("+79000000001")
