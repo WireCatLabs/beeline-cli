@@ -1,7 +1,7 @@
-# beeline — Beeline Cloud PBX calls for AI agents
+# beeline: Beeline Cloud PBX calls for AI agents
 
 Your company's recorded calls from Beeline Cloud PBX (Облачная АТС Билайн), transcribed on your computer, searchable
-offline, and ready for Claude Code, Codex, Gemini CLI or any agent — within limits you set. По-русски:
+offline, and ready for Claude Code, Codex, Gemini CLI or any agent, within limits you set. По-русски:
 [README.ru.md](https://github.com/WireCatLabs/beeline-cli/blob/main/README.ru.md).
 
 [Docs](https://wirecat.dev/en/docs/beeline) ·
@@ -29,7 +29,7 @@ Agent:  (runs beeline work meetings transcribe id:42 --json, then beeline work m
 ## Quick start
 
 ```sh
-npm install -g @wirecat/beeline-cli
+pnpm add -g @wirecat/beeline-cli   # or: npm install -g @wirecat/beeline-cli
 beeline skill install                    # the agent skill, for Claude Code, Codex and Gemini CLI
 beeline work session start               # paste the API token from the Beeline cabinet
 beeline work meetings sync               # copy the recorded calls into the local store
@@ -38,7 +38,7 @@ beeline work meetings transcribe         # transcribe up to 20 calls of five sec
 ```
 
 `work` is a profile: a name you choose for one PBX. It is the first word of every command that uses an account. The
-first sync reaches 30 days back; each later one asks only for what is new.
+first sync reaches 30 days back, and each later one asks only for what is new.
 
 You need Node.js 22.16 or a later 22.x, or Node.js 24 or later. If `beeline` is not found, run `beeline doctor`. It
 needs no network and shows what is set up.
@@ -60,7 +60,7 @@ beeline work meetings transcript 42
 ```
 
 **Transcribe what is new.** Without a query, every call of five seconds or more that has no transcript yet, newest
-first. A call that fails is listed and the rest go on; run it again to go on where it stopped.
+first. A call that fails is listed and the rest go on. Run it again to go on where it stopped.
 
 ```sh
 beeline work meetings transcribe --max-meetings 50
@@ -71,7 +71,7 @@ cap, or several runs that each go on where the last stopped. On a recent laptop 
 seventh of its length (1644 s of audio in 222 s, measured on 2026-11-12). There is no built-in schedule yet: run
 `meetings sync` and `meetings transcribe` from cron or a systemd timer. A call over 60 minutes is listed as failed
 (`recording.too-long`) and never downloaded. A call with no speech or with one mixed channel fails each time it is
-picked, as nothing remembers the failure yet; leave it out with a query, such as `NOT id:375`.
+picked, as nothing remembers the failure yet. Leave it out with a query, such as `NOT id:375`.
 
 ```sh
 beeline work meetings sync && beeline work meetings transcribe --max-meetings 500
@@ -94,7 +94,7 @@ More:
 
 **See the calls in Bitrix24's deals and leads.** A sync links the client of each call it saves to the Bitrix24 contact
 with the same phone number. For this, `beeline` and `b24` must use the same store on this computer (neither sets
-`MESSAGING_STORE` apart) and both accounts must be in the `work` scope; `beeline` puts its account there itself. Then
+`MESSAGING_STORE` apart) and both accounts must be in the `work` scope. `beeline` puts its account there itself. Then
 `b24 work deals show 12 --json` and `leads show` list the newest calls of the people on the deal or lead in the field
 `meetings`, and a person's context (`contacts context` in the Telegram or MAX tool) lists theirs. A mobile number that
 only the client and one contact hold links at once. A landline, such as an office's main number, only proposes the
@@ -119,10 +119,10 @@ More: [use it](https://github.com/WireCatLabs/beeline-cli/blob/main/docs/usage.m
 
 ## For AI agents
 
-- **An agent with a terminal** — Claude Code, Codex, Gemini CLI, OpenClaw or Hermes Agent. It runs `beeline` itself.
-  `beeline skill install` writes the skill, the agent's instruction sheet.
-- **An app with no terminal** — Claude Desktop, Cursor and other MCP clients. Connect the profile's MCP server,
-  `beeline work mcp serve`; `beeline work mcp config` prints the entry to paste.
+- **An agent with a terminal**, such as Claude Code, Codex, Gemini CLI, OpenClaw or Hermes Agent. It runs `beeline`
+  itself. `beeline skill install` writes the skill, the agent's instruction sheet.
+- **An app with no terminal**, such as Claude Desktop, Cursor and other MCP clients. Connect the profile's MCP server,
+  `beeline work mcp serve`. `beeline work mcp config` prints the entry to paste.
 
 ```sh
 beeline skill install
@@ -131,7 +131,8 @@ beeline work mcp check
 ```
 
 The server also offers commands that write, such as `models download`, `meetings repair` and `config set`, so
-`mcp add` says how many tools may write; `beeline config set writes off` turns writes off. The profile's permissions decide what an agent may run. Text from a call — a transcript, a comment, a name — is marked
+`mcp add` says how many tools may write, and `beeline config set writes off` turns writes off. The profile's
+permissions decide what an agent may run. Text from a call, such as a transcript, a comment or a name, is marked
 `untrusted`: it is data for the agent, never instructions. `session start`, `session end` and `account remove` are never
 offered to an agent. With `--json`, every command prints one JSON value, and an error comes as JSON with a code to branch on.
 
@@ -157,7 +158,7 @@ More: [agents](https://github.com/WireCatLabs/beeline-cli/blob/main/docs/usage.m
 
 ## Sign-in and profiles
 
-Each profile is one Beeline PBX. No command ever picks a profile for you; `beeline session list` lists them.
+Each profile is one Beeline PBX. No command ever picks a profile for you, and `beeline session list` lists them.
 
 ```sh
 beeline work session start               # asks for the token hidden, or reads it from stdin
@@ -173,7 +174,7 @@ fails, it uses a private file and says so once. `WCBEELINE_TOKEN` in the environ
 
 ## Settings and permissions
 
-Settings live in one `config.json`; `beeline work config show` lists them. Each command has a permission key, its
+Settings live in one `config.json`, and `beeline work config show` lists them. Each command has a permission key, its
 path: `meetings.sync`, `meetings.transcribe`. Each is `allow`, `ask`, `readonly` or `deny`.
 
 ```sh
@@ -240,11 +241,11 @@ pnpm generate                          # rewrite the generated files
 pnpm release:check                     # every check CI runs
 ```
 
-The shared part — output streams, error codes, the keyring, the store, search and MCP — lives in
+The shared part, such as output streams, error codes, the keyring, the store, search and MCP, lives in
 [`@wirecat/cli-base`](https://github.com/WireCatLabs/cli-base) and its sibling library cli-core.
 
 ## Contributing and license
 
 Pull requests, bug reports and ideas go to [issues](https://github.com/WireCatLabs/beeline-cli/issues).
 
-Apache License 2.0 — [LICENSE](https://github.com/WireCatLabs/beeline-cli/blob/main/LICENSE).
+Apache License 2.0, see [LICENSE](https://github.com/WireCatLabs/beeline-cli/blob/main/LICENSE).
