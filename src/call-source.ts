@@ -33,7 +33,9 @@ export const isDialable = (number: string): boolean =>
 /** Direction, manager and client in one line, so a list, an export and a `title:` search show who spoke with whom. */
 export const callTitle = (record: CallRecord): string =>
   `${record.direction === "INBOUND" ? "Входящий" : "Исходящий"} звонок · ${managerName(record.abonent) ?? "менеджер"} ↔ ` +
-  (isDialable(record.phone) ? (clientPhone(record.phone) ?? record.phone) : "скрытый номер")
+  (isDialable(record.phone) || /^\s*\d{1,2}\s*$/.test(record.phone)
+    ? (clientPhone(record.phone) ?? record.phone.trim())
+    : "скрытый номер")
 
 const meetingOf = (record: CallRecord): SourceMeeting => ({
   call: { direction: record.direction === "INBOUND" ? "in" : "out", clientPhone: clientPhone(record.phone) ?? null },

@@ -486,6 +486,8 @@ it("calls from a hidden number have no client, so they never merge into one pers
       record(601, { phone: "anonymous" }),
       record(602, { phone: "" }),
       record(603, { phone: "9000000003" }),
+      record(604, { phone: "12" }),
+      record(605, { phone: "Restricted 1" }),
     ]),
   )
   // A profile of its own: the calls other tests synced share this file's store.
@@ -498,6 +500,8 @@ it("calls from a hidden number have no client, so they never merge into one pers
   }[]
   expect(listed.map((one) => one.title.split(" ↔ ")[1]).sort()).toEqual([
     "+79000000003",
+    "12",
+    "скрытый номер",
     "скрытый номер",
     "скрытый номер",
   ])
@@ -507,7 +511,7 @@ it("calls from a hidden number have no client, so they never merge into one pers
       return (shown.participants as { role: string }[]).map((one) => one.role).sort()
     }),
   )
-  expect(roles.sort()).toEqual([["client", "manager"], ["manager"], ["manager"]])
+  expect(roles.sort()).toEqual([["client", "manager"], ["manager"], ["manager"], ["manager"], ["manager"]])
   const store = await openBeelineStore(process.env, { readOnly: true })
   try {
     for (const id of ["number:anonymous", "number:"])
