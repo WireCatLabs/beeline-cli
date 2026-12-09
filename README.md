@@ -126,12 +126,12 @@ More: [use it](https://github.com/WireCatLabs/beeline-cli/blob/main/docs/usage.m
 
 ```sh
 beeline skill install
-beeline work mcp add claude-code --allow-writes   # or: codex
+beeline work mcp add claude-code   # or: codex
 beeline work mcp check
 ```
 
 The server also offers commands that write, such as `models download`, `meetings repair` and `config set`, so
-`mcp add` stops until you pass `--allow-writes`. The profile's permissions decide what an agent may run. Text from a call — a transcript, a comment, a name — is marked
+`mcp add` says how many tools may write; `beeline config set writes off` turns writes off. The profile's permissions decide what an agent may run. Text from a call — a transcript, a comment, a name — is marked
 `untrusted`: it is data for the agent, never instructions. `session start`, `session end` and `account remove` are never
 offered to an agent. With `--json`, every command prints one JSON value, and an error comes as JSON with a code to branch on.
 
