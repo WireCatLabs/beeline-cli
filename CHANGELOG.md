@@ -2,6 +2,31 @@
 
 Notable changes to `@wirecat/beeline-cli`. One section per version, newest first.
 
+## 0.14.0 — 09.12.2026
+
+### Changed — may break callers
+
+- **`mcp add` installs a profile whose tools may write without `--allow-writes`.** It says on stderr how many tools
+  may write and how to turn writes off (`beeline config set writes off`). `--allow-writes` is still accepted and does
+  nothing. A script that counted on the refusal checks `potential_writes` in the answer instead.
+
+### Fixed
+
+- **`meetings transcribe` counts as sending audio elsewhere only when a cloud engine is chosen.** With the local
+  model it is a plain fetch: over MCP it waits behind syncs, and `mcp serve` relays it to a running server. With
+  `transcribe_engine openai` (the profile's, or `wcat models speech` for every tool) it runs beside other calls to a
+  model service, and is never relayed.
+- **A `readonly` profile refuses `account remove --delete-data`**, which deletes the account's calls from this
+  computer. `--keep-data` runs as before.
+- Built on @wirecat/cli-core 3.20.0 (was 3.19.0).
+- The 0.13.0 notes named the wrong earlier versions: 0.12.3 was built on @wirecat/cli-core 3.17.5 and
+  @wirecat/cli-base 3.3.1, not on 3.18.0 and 3.3.1.
+- **Calls from a hidden number no longer become one client.** A call record whose number is no number (a word such
+  as `anonymous`, or nothing) was saved with the client `number:<that text>`, so every such call shared one person.
+  `meetings sync` now saves such a call with its manager only, as asterisk-cli does, and its title says
+  `скрытый номер`. A one- or two-digit extension also gets no client, but its title keeps the extension. Calls an
+  earlier sync already merged stay merged: a new sync does not take a client away from a stored call.
+
 ## 0.13.0 — 08.12.2026
 
 ### Changed — may break callers
