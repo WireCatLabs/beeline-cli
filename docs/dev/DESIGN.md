@@ -75,6 +75,11 @@ Owner, 2026-11-13 (NEED-2600 A). The client participant carries its number as `p
 country to the source, and Beeline is a Russian PBX. A number that plan does not read (an extension, a foreign number)
 gets no phone, and its identity is `number:<raw>`, the key cli-core's call reader expects for a number that is no phone
 number (owner, 2026-11-16, NEED-2620 A). Up to 0.2.0 it was `phone:<raw>`; `meetings sync` moves those ids too.
+A call from a hidden number has no client at all, by the same `isDialable` check as asterisk-cli: a value with fewer
+than three digits, or with anything besides digits, spaces, `()-.` and a leading `+`, is no one. So `anonymous` or
+an empty string never becomes one `number:` client shared by every such call, and the title says `скрытый номер`.
+A two-digit extension is no one by the same rule. What Beeline sends for a hidden number is not checked: its API
+page is behind the cabinet sign-in (2026-12-09). Calls an earlier build merged stay merged.
 
 A store written by an unpublished build before this fix has `phone:<national>` ids, and a build of one day
 `phone:+<national>` ones (the owner's: 1626 old ids on 2026-11-13). Each `meetings sync` first moves them to the id

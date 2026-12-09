@@ -22,10 +22,18 @@ export const clientPhone = (raw: string): string | undefined => {
   return phone && /^\+[1-9]\d{6,14}$/.test(phone) ? phone : undefined
 }
 
+/**
+ * Whether the number reaches someone. Beeline's API page, behind the cabinet sign-in, does not say what a call from a
+ * hidden number carries; PBXes send a word or nothing (`anonymous`, `Restricted`, an empty string), and every such call
+ * would otherwise be one client, `number:anonymous`. The same check as asterisk-cli's `isDialable`.
+ */
+export const isDialable = (number: string): boolean =>
+  /^\+?[\d\s().-]+$/.test(number) && /\d{3}/.test(number.replace(/\D/g, ""))
+
 /** Direction, manager and client in one line, so a list, an export and a `title:` search show who spoke with whom. */
 export const callTitle = (record: CallRecord): string =>
   `${record.direction === "INBOUND" ? "Входящий" : "Исходящий"} звонок · ${managerName(record.abonent) ?? "менеджер"} ↔ ` +
-  (clientPhone(record.phone) ?? record.phone)
+  (isDialable(record.phone) ? (clientPhone(record.phone) ?? record.phone) : "скрытый номер")
 
 const meetingOf = (record: CallRecord): SourceMeeting => ({
   call: { direction: record.direction === "INBOUND" ? "in" : "out", clientPhone: clientPhone(record.phone) ?? null },
@@ -51,16 +59,18 @@ const participantsOf = (record: CallRecord): SourceParticipant[] => {
   // The `phone:` id must be the same E.164 number the store keeps, or cli-core only proposes the CRM contact with that
   // number instead of linking it (NEED-2600).
   const phone = clientPhone(record.phone) ?? null
+  const manager: SourceParticipant = {
+    ...none,
+    // `userId` is `<phone>@<domain>`: an identity for the store, never a field anyone prints.
+    identityExternalId: `abonent:${record.abonent.userId}`,
+    email: record.abonent.email ?? null,
+    displayName: managerName(record.abonent),
+    externalId: record.abonent.extension ?? null,
+    role: "manager",
+  }
+  if (!isDialable(record.phone)) return [manager]
   return [
-    {
-      ...none,
-      // `userId` is `<phone>@<domain>`: an identity for the store, never a field anyone prints.
-      identityExternalId: `abonent:${record.abonent.userId}`,
-      email: record.abonent.email ?? null,
-      displayName: managerName(record.abonent),
-      externalId: record.abonent.extension ?? null,
-      role: "manager",
-    },
+    manager,
     {
       ...none,
       // A number that is no phone number (an extension) is `number:<raw>`, the key cli-core's call reader expects.
