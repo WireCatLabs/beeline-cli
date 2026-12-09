@@ -23,7 +23,7 @@
 ## Установка
 
 ```sh
-npm install -g @wirecat/beeline-cli
+pnpm add -g @wirecat/beeline-cli   # или: npm install -g @wirecat/beeline-cli
 beeline doctor
 ```
 
