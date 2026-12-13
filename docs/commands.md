@@ -23,6 +23,7 @@ lists the profiles on this computer.
 | `--timeout <duration>` | give up on the whole command after this — 30s, 2m, 500ms. |
 | `--offline` | answer from what was recorded and never connect; fails if nothing was. |
 | `--no-input` | never prompt or open interactive login; piped input remains available. |
+| `--credential-storage <storage>` | where sign-ins are kept: keyring only (a locked keyring is an error) or file only; left out, the keyring with a private file behind it; WIRECAT_CREDENTIAL_STORAGE says the same for every tool. |
 | `--max-input-bytes <bytes>` | maximum buffered input bytes (default: 16777216). |
 | `--max-output-bytes <bytes>` | maximum machine output bytes (default: 4194304; 0 disables). |
 | `--brief` | found items as reference, title, time, author and excerpt only. |
@@ -67,7 +68,7 @@ beeline session start [options]
 
 | Option | What it does |
 |---|---|
-| `--credential-storage <storage>` | where the token is kept: keyring (the default, which falls back to a private file by itself when no keyring works), or file, not recommended. Default: `keyring`. |
+| `--credential-storage <storage>` | where the token is kept: keyring only (a locked keyring is an error) or file only, not recommended; left out, the keyring with a private file behind it. Default: `keyring`. |
 
 **Example:** `beeline work session start`
 
@@ -177,7 +178,7 @@ beeline account remove [options]
 | `--delete-data` | delete what the store and the tool's own files hold of this account. |
 | `--dry-run` | list what it would remove and keep, and change nothing. |
 
-**Returns:** account removal — profile, data, dry_run, account, revoked, config_file, removed, kept; every field: beeline commands info account remove
+**Returns:** account removal — profile, data, dry_run, account, revoked, config_file, removed, kept, and 1 more; every field: beeline commands info account remove
 
 **Example:** `beeline personal account remove --keep-data --dry-run`, `beeline personal account remove --delete-data --yes`
 
@@ -775,7 +776,7 @@ beeline config set <setting> <value> [options]
 
 | Argument | | What it is |
 |---|---|---|
-| `setting` | required | one of: limit, timeout_ms, color, record, record_input, keep_runs_for_days, keep_successful_runs_for_days, keep_store_runs_for_days, runs_size_limit_mb, permissions, requests_per_minute, search_reranker, embedding_provider, embedding_model, embedding_base_url, embedding_dims, models, keep_recordings, transcribe_engine, transcribe_model, transcribe_url, update_check, skill_hint, writes, writes.all, search_stemmers.cyrillic, search_stemmers.latin, owner_languages, long_command_timeout, crm.<provider>:<account>.links, crm.<provider>:<account>.company-types, crm.<provider>:<account>.scope, crm.<provider>:<account>.unassigned, crm.<provider>:<account>.self, crm.<provider>:<account>.stage-tasks, crm.<provider>:<account>.activities, crm.<provider>:<account>.files.max_files, crm.<provider>:<account>.files.max_file_mb, crm.<provider>:<account>.files.max_run_mb, crm.<provider>:<account>.files.run_minutes, crm.<provider>:<account>.files.days, crm.<provider>:<account>.files.max_total_mb. |
+| `setting` | required | one of: limit, timeout_ms, color, record, record_input, keep_runs_for_days, keep_successful_runs_for_days, keep_store_runs_for_days, runs_size_limit_mb, permissions, requests_per_minute, search_reranker, embedding_provider, embedding_model, embedding_base_url, embedding_dims, models, keep_recordings, transcribe_engine, transcribe_model, transcribe_url, update_check, skill_hint, writes, writes.all, search_stemmers.cyrillic, search_stemmers.latin, owner_languages, long_command_timeout, vector_backend, crm.<provider>:<account>.links, crm.<provider>:<account>.company-types, crm.<provider>:<account>.scope, crm.<provider>:<account>.unassigned, crm.<provider>:<account>.self, crm.<provider>:<account>.stage-tasks, crm.<provider>:<account>.activities, crm.<provider>:<account>.owner-link, crm.<provider>:<account>.files.max_files, crm.<provider>:<account>.files.max_file_mb, crm.<provider>:<account>.files.max_run_mb, crm.<provider>:<account>.files.run_minutes, crm.<provider>:<account>.files.days, crm.<provider>:<account>.files.max_total_mb. |
 | `value` | required | a number, true or false; for a group tg:work,max:Alice,email:me@x. |
 
 | Option | What it does |
@@ -796,7 +797,7 @@ beeline config unset <setting> [options]
 
 | Argument | | What it is |
 |---|---|---|
-| `setting` | required | one of: limit, timeout_ms, color, record, record_input, keep_runs_for_days, keep_successful_runs_for_days, keep_store_runs_for_days, runs_size_limit_mb, permissions, requests_per_minute, search_reranker, embedding_provider, embedding_model, embedding_base_url, embedding_dims, models, keep_recordings, transcribe_engine, transcribe_model, transcribe_url, update_check, skill_hint, writes, writes.all, search_stemmers.cyrillic, search_stemmers.latin, owner_languages, long_command_timeout, crm.<provider>:<account>.links, crm.<provider>:<account>.company-types, crm.<provider>:<account>.scope, crm.<provider>:<account>.unassigned, crm.<provider>:<account>.self, crm.<provider>:<account>.stage-tasks, crm.<provider>:<account>.activities, crm.<provider>:<account>.files.max_files, crm.<provider>:<account>.files.max_file_mb, crm.<provider>:<account>.files.max_run_mb, crm.<provider>:<account>.files.run_minutes, crm.<provider>:<account>.files.days, crm.<provider>:<account>.files.max_total_mb. |
+| `setting` | required | one of: limit, timeout_ms, color, record, record_input, keep_runs_for_days, keep_successful_runs_for_days, keep_store_runs_for_days, runs_size_limit_mb, permissions, requests_per_minute, search_reranker, embedding_provider, embedding_model, embedding_base_url, embedding_dims, models, keep_recordings, transcribe_engine, transcribe_model, transcribe_url, update_check, skill_hint, writes, writes.all, search_stemmers.cyrillic, search_stemmers.latin, owner_languages, long_command_timeout, vector_backend, crm.<provider>:<account>.links, crm.<provider>:<account>.company-types, crm.<provider>:<account>.scope, crm.<provider>:<account>.unassigned, crm.<provider>:<account>.self, crm.<provider>:<account>.stage-tasks, crm.<provider>:<account>.activities, crm.<provider>:<account>.owner-link, crm.<provider>:<account>.files.max_files, crm.<provider>:<account>.files.max_file_mb, crm.<provider>:<account>.files.max_run_mb, crm.<provider>:<account>.files.run_minutes, crm.<provider>:<account>.files.days, crm.<provider>:<account>.files.max_total_mb. |
 
 | Option | What it does |
 |---|---|
