@@ -9,3 +9,5 @@
   `--max-meetings`, so older calls were never reached. It is still tried on each run, after the others.
 - **Two `meetings transcribe` runs of one profile at once are refused** (`file.locked`). They heard the same calls
   twice, and a cloud service was paid twice.
+- **A sync that goes on after a stop cannot miss the call it stopped at.** Beeline does not say whether its list includes
+  a call at the very moment asked from, so the sync now asks from a minute earlier.

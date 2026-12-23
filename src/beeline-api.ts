@@ -24,6 +24,13 @@ export const BASE_URL = "https://cloudpbx.beeline.ru/apis/portal/"
 /** Beeline returns at most this many records per call: its API page, as docs/dev/DESIGN.md "The API" cites it. */
 export const PAGE_SIZE = 100
 
+/**
+ * Beeline's page does not say whether `dateFrom` includes a call at that very moment, and a sync that goes on after a
+ * stop starts exactly at the first call it did not read. A minute earlier keeps that call either way; a call read
+ * twice is saved over itself.
+ */
+export const DATE_FROM_MARGIN_MS = 60_000
+
 const LARGEST_LIST = 4 * 1024 * 1024
 const LARGEST_ERROR = 64 * 1024
 const LARGEST_RECORDING = 2 * 1024 ** 3
@@ -204,7 +211,7 @@ export const beelineApi = (
     const params = new URLSearchParams()
     if (query.after) params.set("id", query.after)
     if (query.userId) params.set("userId", query.userId)
-    if (query.from) params.set("dateFrom", query.from.toISOString())
+    if (query.from) params.set("dateFrom", new Date(query.from.getTime() - DATE_FROM_MARGIN_MS).toISOString())
     if (query.to) params.set("dateTo", query.to.toISOString())
     const search = params.toString()
     const body = await request(

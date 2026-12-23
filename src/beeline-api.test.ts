@@ -1,6 +1,6 @@
 import { isCliError } from "@wirecat/cli-base"
 import { describe, expect, it } from "vitest"
-import { BASE_URL, beelineApi, PAGE_SIZE } from "./beeline-api.js"
+import { BASE_URL, beelineApi, DATE_FROM_MARGIN_MS, PAGE_SIZE } from "./beeline-api.js"
 import { record } from "./testing/records.js"
 
 const TOKEN = "test-token-7f3a"
@@ -56,7 +56,8 @@ describe("records", () => {
 
     expect(seen).toHaveLength(PAGE_SIZE + 2)
     expect(calls.map(({ url }) => url.searchParams.get("id"))).toEqual([null, String(PAGE_SIZE)])
-    expect(calls.every(({ url }) => url.searchParams.get("dateFrom") === from.toISOString())).toBe(true)
+    const asked = new Date(from.getTime() - DATE_FROM_MARGIN_MS).toISOString()
+    expect(calls.every(({ url }) => url.searchParams.get("dateFrom") === asked)).toBe(true)
     expect(calls[0]?.url.href.startsWith(BASE_URL)).toBe(true)
     expect(calls[0]?.headers.get("X-MPBX-API-AUTH-TOKEN")).toBe(TOKEN)
     expect(calls[0]?.redirect).toBe("error")
