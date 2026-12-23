@@ -1,8 +1,11 @@
-import { CliError } from "@wirecat/cli-base"
+import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs"
+import { dirname } from "node:path"
+import { CliError, memoryKeyring } from "@wirecat/cli-base"
 import type { Pcm } from "@wirecat/cli-core"
 import { afterEach, beforeEach, expect, it } from "vitest"
 import type { Speech } from "./commands/transcribe.js"
 import { run } from "./program.js"
+import { recordingsFolder } from "./recordings.js"
 import { strictBeeline } from "./testing/fake-beeline.js"
 import { record } from "./testing/records.js"
 
@@ -283,4 +286,38 @@ it("keeps a transcribed call's recording for the owner only and names it in meet
   expect((await transcribe()).code).toBe(0)
   expect(existsSync(path)).toBe(false)
   expect((await ran(["work", "config", "unset", "keep_recordings", "--json"])).code).toBe(0)
+})
+
+it("a recording that cannot be kept fails the call before it is heard, and the next run takes it again", async () => {
+  expect((await ran(["blocked", "meetings", "sync", "--since-time", "2026-10-01T00:00:00Z"])).code).toBe(0)
+  const blocked = recordingsFolder(process.env, "blocked")
+  mkdirSync(dirname(blocked), { recursive: true })
+  writeFileSync(blocked, "a file where the folder goes")
+  const argv = ["blocked", "meetings", "transcribe", "--max-meetings", "1", "--json"]
+  const failed = JSON.parse((await ran(argv, { speech: speech() })).out).item
+  expect(failed).toMatchObject({ transcribed: 0, failed: [{ reason: "command.crashed" }] })
+  rmSync(blocked)
+  const [call] = failed.failed as { meeting: number }[]
+  const done = JSON.parse((await ran(argv, { speech: speech() })).out).item
+  expect(done).toMatchObject({ transcribed: 1, failed: [] })
+  const shown = await ran(["blocked", "meetings", "show", String(call?.meeting), "--json"])
+  expect(shown.out).toContain(blocked)
+})
+
+it("account remove --delete-data deletes the kept recordings, and names them first in a dry run", async () => {
+  expect((await ran(["leaving", "meetings", "sync", "--since-time", "2026-10-01T00:00:00Z"])).code).toBe(0)
+  expect((await ran(["leaving", "meetings", "transcribe", "--json"], { speech: speech() })).code).toBe(0)
+  const folder = recordingsFolder(process.env, "leaving")
+  expect(readdirSync(folder)).toHaveLength(2)
+  const remove = (...args: string[]) =>
+    ran(["leaving", "account", "remove", ...args, "--json"], { keyring: memoryKeyring() })
+  const dry = await remove("--delete-data", "--dry-run")
+  expect(dry.code, dry.err).toBe(0)
+  expect(JSON.parse(dry.out).item.removed).toContainEqual({ kind: "file", target: folder })
+  expect(readdirSync(folder)).toHaveLength(2)
+  const kept = await remove("--keep-data", "--dry-run")
+  expect(JSON.parse(kept.out).item.removed).not.toContainEqual({ kind: "file", target: folder })
+  const removed = await remove("--delete-data", "--yes")
+  expect(removed.code, removed.err).toBe(0)
+  expect(existsSync(folder)).toBe(false)
 })

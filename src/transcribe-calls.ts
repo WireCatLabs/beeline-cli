@@ -137,9 +137,10 @@ export const transcribeCalls = async (ports: TranscribePorts, options: Transcrib
       const channels = await ports.decode(bytes)
       const source = callTranscriptionSource(bytes, channels, ports.recognize, ports.recognition)
       const now = (options.now ?? Date.now)()
-      await transcribeMeeting(source, store, { accountId, externalId: call.externalId, now }, { apply: true })
+      // Kept first: a call with a transcript is not taken again, so a file that failed after it would never be kept.
       const details = ports.keepIn ? await store.meeting(call.id) : null
       if (ports.keepIn && details) await keepRecording(store, details, bytes, ports.keepIn, now)
+      await transcribeMeeting(source, store, { accountId, externalId: call.externalId, now }, { apply: true })
       report.transcribed++
       run.transcribed.push(call.id)
       report.audio_ms += call.durationMs ?? 0

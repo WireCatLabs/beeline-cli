@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs"
+import { existsSync, mkdtempSync, readFileSync, statSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import { join } from "node:path"
 import { afterEach, beforeEach, expect, it } from "vitest"
@@ -7,12 +7,11 @@ import { strictBeeline } from "./testing/fake-beeline.js"
 import { record } from "./testing/records.js"
 
 const asked: string[] = []
+let download = () => new Response(new Uint8Array([1, 2, 3]))
 const beeline = async (url: string | URL | Request) => {
   const path = new URL(String(url)).pathname
   asked.push(path)
-  return path.endsWith("/download")
-    ? new Response(new Uint8Array([1, 2, 3]))
-    : Response.json([record(1), record(2, { phone: "9000000001" })])
+  return path.endsWith("/download") ? download() : Response.json([record(1), record(2, { phone: "9000000001" })])
 }
 
 const ran = async (argv: string[]) => {
@@ -83,4 +82,28 @@ it("finds a client's calls by the number their title holds, as the README shows"
   expect(JSON.parse(found.out).items.map((call: { title: string }) => call.title)).toEqual([
     "Исходящий звонок · Test Manager ↔ +79000000001",
   ])
+})
+
+it("writes no file for a message in place of the recording, and names a folder that does not exist", async () => {
+  const call = await firstCall()
+  const nowhere = await ran([
+    "work",
+    "meetings",
+    "download",
+    call.id,
+    "--output",
+    join(folder, "missing", "x.mp3"),
+    "--json",
+  ])
+  expect(JSON.parse(nowhere.err).error).toMatchObject({
+    code: "validation_error",
+    message: "the output file's folder does not exist",
+  })
+  const audio = download
+  download = () => Response.json({ errorCode: "NotFound" })
+  const output = join(folder, "error.mp3")
+  const refused = await ran(["work", "meetings", "download", call.id, "--output", output, "--json"])
+  download = audio
+  expect(JSON.parse(refused.err).error).toMatchObject({ code: "provider_error", reason: "recording.not-audio" })
+  expect(existsSync(output)).toBe(false)
 })

@@ -61,9 +61,28 @@ describe("records", () => {
     expect(calls[0]?.headers.get("X-MPBX-API-AUTH-TOKEN")).toBe(TOKEN)
     expect(calls[0]?.redirect).toBe("error")
   })
+
+  it("stops with an error when Beeline sends the same full page again", async () => {
+    const page = Array.from({ length: PAGE_SIZE }, (_, i) => record(i + 1))
+    const { fetch, calls } = answering(() => {
+      if (calls.length > 5) throw new Error("asked for ever")
+      return Response.json(page)
+    })
+    const reading = (async () => {
+      for await (const _ of beelineApi(TOKEN, { fetch }).allRecords());
+    })()
+    expect((await caught(reading)).message).toBe("Beeline sent the same page of call records again")
+    expect(calls).toHaveLength(2)
+  })
 })
 
 describe("record shape", () => {
+  it("takes null for a field a record may leave out", async () => {
+    const abonent = { ...record(1).abonent, lastName: null, email: null, department: null, extension: null }
+    const { fetch } = answering(() => Response.json([{ ...record(1), callId: null, comment: null, abonent }]))
+    expect(await beelineApi(TOKEN, { fetch }).records()).toHaveLength(1)
+  })
+
   it("takes a date as epoch milliseconds or as an ISO time", async () => {
     const at = Date.UTC(2026, 9, 20, 10)
     const { fetch } = answering(() => Response.json([record(1), { ...record(2), date: new Date(at).toISOString() }]))
