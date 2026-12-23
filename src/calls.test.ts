@@ -312,9 +312,13 @@ it("a sync stopped by its budget keeps what it saved, says how to go on, and the
   expect(answer.meta.complete).toBe(false)
   expect(answer.next[0]).toMatchObject({ command: "meetings sync", safe_to_auto_execute: true })
 
-  const fetch = beeline(() => Response.json(calls))
+  // Answers by `dateFrom` as Beeline does, so a start past an unread call would lose it here too.
+  const fetch = beeline((url) =>
+    Response.json(calls.filter(({ date }) => Number(date) >= Date.parse(url.searchParams.get("dateFrom") as string))),
+  )
   const resumed = await ran(["partial", "meetings", "sync", "--json"])
   expect(resumed.code, resumed.err).toBe(0)
+  expect(JSON.parse(resumed.out).item).toMatchObject({ meetings: 2, warnings: [] })
   expect(JSON.parse(resumed.out).item).not.toHaveProperty("stopped")
   const asked = new URL(fetch.mock.calls[0]?.[0] as string)
   // From the first call it did not reach, with no look-back before it: that would meet the same calls and stop again.
