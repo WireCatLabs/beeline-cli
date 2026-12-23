@@ -141,11 +141,14 @@ const bodyOf = (command: Command, value: unknown) => {
     const kept = next?.filter((one) => one.step !== "page.next") ?? []
     return { ...list, ...(kept.length > 0 ? { next: kept } : {}) }
   }
-  if (pathOf(command).join(" ") === "meetings sync" && isRecord(value) && value.stopped)
-    return itemOf(
-      snakeKeys(value),
-      goOn("meetings sync", "sync.continue", `${value.remaining} calls were not reached before the run stopped`, true),
-    )
+  if (pathOf(command).join(" ") === "meetings sync" && isRecord(value) && (value.stopped || value.failed)) {
+    const { meta, next } = value.stopped
+      ? goOn("meetings sync", "sync.continue", `${value.remaining} calls were not reached before the run stopped`, true)
+      : { meta: { complete: false }, next: [] }
+    // The next sync asks for what failed again: the calls are named in the item's warnings.
+    const issues = value.failed ? [{ code: "provider_error" as const, source: "beeline" }] : undefined
+    return itemOf(snakeKeys(value), { next, meta: { ...meta, ...(issues ? { issues } : {}) } })
+  }
   // cli-core's `meetings show` answers `{ item, missing?, meta? }` already; wrapped again it printed `item.item`.
   if (isRecord(value) && isRecord(value.item) && Object.keys(value).every((key) => ITEM_KEYS.has(key)))
     return itemOf(snakeKeys(value.item), {
@@ -262,7 +265,9 @@ export const meetingsMount = () => {
         // A store's close indexes for 1 s only, and a search never indexes: what a big sync saved would wait.
         if (opened && action && INDEXED_AFTER.has(pathOf(action).join(" "))) {
           const signal = environmentOf(action).signal
-          await opened.store.searchIndex.upkeep({ until: () => signal?.aborted === true }).catch(() => undefined)
+          await opened.store.searchIndex.upkeep({ until: () => signal?.aborted === true }).catch(() => {
+            // The calls are saved; what is not indexed now is indexed by a later command.
+          })
         }
         await opened?.close()
         for (const answer of answers.splice(0)) answer()

@@ -8,6 +8,7 @@ const CORE = new Set(CORE_REASONS.map((one) => one.reason))
 const OWN: [reason: string, code: string, message: string, details?: string[]][] = [
   ["token.refused", "authentication_error", "Beeline refused the API token"],
   ["recording.empty", "provider_error", "Beeline sent an empty recording"],
+  ["recording.not-audio", "provider_error", "Beeline sent a message in place of the recording"],
   ["recording.too-large", "validation_error", "the recording is larger than 2 GB"],
   [
     "recording.too-long",

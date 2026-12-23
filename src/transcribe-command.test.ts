@@ -1,8 +1,11 @@
-import { CliError } from "@wirecat/cli-base"
+import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from "node:fs"
+import { dirname } from "node:path"
+import { CliError, memoryKeyring } from "@wirecat/cli-base"
 import type { Pcm } from "@wirecat/cli-core"
 import { afterEach, beforeEach, expect, it } from "vitest"
 import type { Speech } from "./commands/transcribe.js"
 import { run } from "./program.js"
+import { recordingsFolder } from "./recordings.js"
 import { strictBeeline } from "./testing/fake-beeline.js"
 import { record } from "./testing/records.js"
 
@@ -178,6 +181,7 @@ it("a deadline that stops the speech engine mid-call answers what it finished, n
 })
 
 it("answers with the calls it finished when the time limit cuts a call, and names the rest to run", async () => {
+  expect((await ran(["limit", "meetings", "sync", "--since-time", "2026-10-01T00:00:00Z"])).code).toBe(0)
   let heard = 0
   const recognizeLocalPieces = ((_model: string, _pcm: Pcm, { signal }: { signal?: AbortSignal } = {}) =>
     heard++ < 2
@@ -185,21 +189,21 @@ it("answers with the calls it finished when the time limit cuts a call, and name
       : new Promise<never>((_, reject) =>
           signal?.addEventListener("abort", () => reject(signal.reason)),
         )) as Speech["recognizeLocalPieces"]
-  const argv = ["work", "meetings", "transcribe", "duration_ms>=1000", "--replace", "--max-meetings", "5"]
+  const argv = ["limit", "meetings", "transcribe", "duration_ms>=1000", "--replace", "--max-meetings", "5"]
   const done = await ran([...argv, "--timeout", "9s", "--json"], { speech: speech({ recognizeLocalPieces }) })
   expect(done.code, done.err).toBe(0)
   const answer = JSON.parse(done.out)
   expect(answer.item).toMatchObject({ transcribed: 1, stopped: true, remaining: 2 })
   expect(answer.meta.complete).toBe(false)
   const listed: { id: number; started_at: string }[] = JSON.parse(
-    (await ran(["work", "meetings", "list", "--json"])).out,
+    (await ran(["limit", "meetings", "list", "--json"])).out,
   ).items
   const [finished, ...left] = listed.sort((a, b) => b.started_at.localeCompare(a.started_at)).map(({ id }) => id)
-  const transcript = await ran(["work", "meetings", "transcript", String(finished), "--json"])
+  const transcript = await ran(["limit", "meetings", "transcript", String(finished), "--json"])
   expect(transcript.out).toContain("Здравствуйте")
   expect(answer.next[0]).toMatchObject({
     step: "transcribe.continue",
-    line: `beeline work meetings transcribe "${left.map((id) => `id:${id}`).join(" OR ")}" --replace --max-meetings 5 --timeout 9s`,
+    line: `beeline limit meetings transcribe "${left.map((id) => `id:${id}`).join(" OR ")}" --replace --max-meetings 5 --timeout 9s`,
     why: expect.stringContaining(`meeting ${finished}`),
   })
   expect(done.err).toContain("stopped: the run stopped before its time limit")
@@ -283,4 +287,39 @@ it("keeps a transcribed call's recording for the owner only and names it in meet
   expect((await transcribe()).code).toBe(0)
   expect(existsSync(path)).toBe(false)
   expect((await ran(["work", "config", "unset", "keep_recordings", "--json"])).code).toBe(0)
+})
+
+it("a recording that cannot be kept fails the call before it is heard, and the next run takes it again", async () => {
+  expect((await ran(["blocked", "meetings", "sync", "--since-time", "2026-10-01T00:00:00Z"])).code).toBe(0)
+  const blocked = recordingsFolder(process.env, "blocked")
+  mkdirSync(dirname(blocked), { recursive: true })
+  writeFileSync(blocked, "a file where the folder goes")
+  const argv = ["blocked", "meetings", "transcribe", "--max-meetings", "1", "--json"]
+  const failed = JSON.parse((await ran(argv, { speech: speech() })).out).item
+  expect(failed).toMatchObject({ transcribed: 0, failed: [{ reason: "command.crashed" }] })
+  rmSync(blocked)
+  const [call] = failed.failed as { meeting: number }[]
+  const again = ["blocked", "meetings", "transcribe", `id:${call?.meeting}`, "--json"]
+  const done = JSON.parse((await ran(again, { speech: speech() })).out).item
+  expect(done).toMatchObject({ transcribed: 1, failed: [] })
+  const shown = await ran(["blocked", "meetings", "show", String(call?.meeting), "--json"])
+  expect(shown.out).toContain(blocked)
+})
+
+it("account remove --delete-data deletes the kept recordings, and names them first in a dry run", async () => {
+  expect((await ran(["leaving", "meetings", "sync", "--since-time", "2026-10-01T00:00:00Z"])).code).toBe(0)
+  expect((await ran(["leaving", "meetings", "transcribe", "--json"], { speech: speech() })).code).toBe(0)
+  const folder = recordingsFolder(process.env, "leaving")
+  expect(readdirSync(folder)).toHaveLength(2)
+  const remove = (...args: string[]) =>
+    ran(["leaving", "account", "remove", ...args, "--json"], { keyring: memoryKeyring() })
+  const dry = await remove("--delete-data", "--dry-run")
+  expect(dry.code, dry.err).toBe(0)
+  expect(JSON.parse(dry.out).item.removed).toContainEqual({ kind: "file", target: folder })
+  expect(readdirSync(folder)).toHaveLength(2)
+  const kept = await remove("--keep-data", "--dry-run")
+  expect(JSON.parse(kept.out).item.removed).not.toContainEqual({ kind: "file", target: folder })
+  const removed = await remove("--delete-data", "--yes")
+  expect(removed.code, removed.err).toBe(0)
+  expect(existsSync(folder)).toBe(false)
 })

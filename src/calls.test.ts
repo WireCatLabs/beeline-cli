@@ -6,6 +6,7 @@ import { memoryKeyring } from "@wirecat/cli-base"
 import type { FetchLike } from "@wirecat/cli-base/http"
 import { storePath } from "@wirecat/cli-core"
 import { afterEach, expect, it, vi } from "vitest"
+import { DATE_FROM_MARGIN_MS } from "./beeline-api.js"
 import { clientPhone } from "./call-source.js"
 import { run } from "./program.js"
 import { openBeelineStore } from "./store.js"
@@ -113,7 +114,9 @@ it("each sync asks again for the three hours before the last one began, so a cal
   expect(synced.code, synced.err).toBe(0)
 
   const asked = new URL(fetch.mock.calls[0]?.[0] as string)
-  expect(asked.searchParams.get("dateFrom")).toBe(new Date(lastSync - 3 * 3_600_000).toISOString())
+  expect(asked.searchParams.get("dateFrom")).toBe(
+    new Date(lastSync - 3 * 3_600_000 - DATE_FROM_MARGIN_MS).toISOString(),
+  )
   const listed: { started_at: string }[] = JSON.parse((await ran(["work", "meetings", "list", "--json"])).out).items
   expect(listed.filter(({ started_at }) => started_at === new Date(inProgress.date).toISOString())).toHaveLength(1)
 })
@@ -140,6 +143,15 @@ it("session start keeps a token only after Beeline accepts it, and session end f
   const removed = await ran(["work", "session", "end", "--json"], { keyring })
   expect(removed.code, removed.err).toBe(0)
   expect(JSON.parse((await ran(["work", "session", "status", "--json"], { keyring })).out).item.state).toBe("missing")
+})
+
+it("session end fails on a locked keyring, which may still hold the token", async () => {
+  const dead = (): never => {
+    throw new Error("keyring locked")
+  }
+  const ended = await ran(["locked", "session", "end", "--json"], { keyring: { get: dead, set: dead, delete: dead } })
+  expect(ended.code).toBe(12)
+  expect(JSON.parse(ended.err).error).toMatchObject({ reason: "credentials.unreachable" })
 })
 
 it("session start --credential-storage file keeps the token out of the keyring", async () => {
@@ -312,12 +324,17 @@ it("a sync stopped by its budget keeps what it saved, says how to go on, and the
   expect(answer.meta.complete).toBe(false)
   expect(answer.next[0]).toMatchObject({ command: "meetings sync", safe_to_auto_execute: true })
 
-  const fetch = beeline(() => Response.json(calls))
+  // Leaves out a call at `dateFrom` itself, the stricter reading of Beeline's page: the call on the edge must be read.
+  const fetch = beeline((url) =>
+    Response.json(calls.filter(({ date }) => Number(date) > Date.parse(url.searchParams.get("dateFrom") as string))),
+  )
   const resumed = await ran(["partial", "meetings", "sync", "--json"])
   expect(resumed.code, resumed.err).toBe(0)
+  expect(JSON.parse(resumed.out).item).toMatchObject({ meetings: 2, warnings: [] })
   expect(JSON.parse(resumed.out).item).not.toHaveProperty("stopped")
   const asked = new URL(fetch.mock.calls[0]?.[0] as string)
-  expect(asked.searchParams.get("dateFrom")).toBe(new Date(record(52).date - 3 * 3_600_000).toISOString())
+  // From the first call it did not reach, with no look-back before it: that would meet the same calls and stop again.
+  expect(asked.searchParams.get("dateFrom")).toBe(new Date(record(52).date - DATE_FROM_MARGIN_MS).toISOString())
   const listed = JSON.parse((await ran(["partial", "meetings", "list", "--json"])).out).items
   expect(listed).toHaveLength(3)
 })
@@ -328,7 +345,9 @@ it("--lookback-days widens the three-hour overlap instead of adding to it", asyn
   const since = "2026-10-10T00:00:00.000Z"
   expect((await ran(["lookback", "meetings", "sync", "--since-time", since, "--lookback-days", "1"])).code).toBe(0)
   const asked = new URL(fetch.mock.calls[0]?.[0] as string)
-  expect(asked.searchParams.get("dateFrom")).toBe(new Date(Date.parse(since) - 86_400_000).toISOString())
+  expect(asked.searchParams.get("dateFrom")).toBe(
+    new Date(Date.parse(since) - 86_400_000 - DATE_FROM_MARGIN_MS).toISOString(),
+  )
 })
 
 it("--rescan reads the last 30 days and the overlap again, whatever the cursor says", async () => {
@@ -341,7 +360,9 @@ it("--rescan reads the last 30 days and the overlap again, whatever the cursor s
   expect((await ran(["rescan", "meetings", "sync", "--rescan"])).code).toBe(0)
   vi.useRealTimers()
   const asked = new URL(fetch.mock.calls[1]?.[0] as string)
-  expect(asked.searchParams.get("dateFrom")).toBe(new Date(now - 30 * 86_400_000 - 3 * 3_600_000).toISOString())
+  expect(asked.searchParams.get("dateFrom")).toBe(
+    new Date(now - 30 * 86_400_000 - 3 * 3_600_000 - DATE_FROM_MARGIN_MS).toISOString(),
+  )
 })
 
 it("meetings export prints under the read-only lock and writes a file only in the run work folder", async () => {

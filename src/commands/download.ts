@@ -39,6 +39,8 @@ const writeNew = async (path: string, bytes: Uint8Array) => {
   } catch (error) {
     if (error instanceof Error && "code" in error && error.code === "EEXIST")
       throw new CliError("validation_error", "output file already exists; choose another path", { param: "--output" })
+    if (error instanceof Error && "code" in error && error.code === "ENOENT")
+      throw new CliError("validation_error", "the output file's folder does not exist", { param: "--output" })
     throw error
   }
 }

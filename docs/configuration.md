@@ -23,7 +23,7 @@ calls into the store; the [README](../README.md#settings-and-permissions) lists 
 `keep_recordings` decides whether `meetings transcribe` keeps each call's recording on this computer after it is
 transcribed, readable only by you, so WireCat Desktop plays it and `meetings show` names its file. It is `true`
 unless you set it to `false` on the profile (`beeline work config set keep_recordings false`); then each recording is
-dropped once transcribed. A file kept before stays until you delete it.
+dropped once transcribed. A file kept before stays until you delete it or run `account remove --delete-data`.
 
 ## Transcription
 

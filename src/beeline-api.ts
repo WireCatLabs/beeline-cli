@@ -24,6 +24,13 @@ export const BASE_URL = "https://cloudpbx.beeline.ru/apis/portal/"
 /** Beeline returns at most this many records per call: its API page, as docs/dev/DESIGN.md "The API" cites it. */
 export const PAGE_SIZE = 100
 
+/**
+ * Beeline's page does not say whether `dateFrom` includes a call at that very moment, and a sync that goes on after a
+ * stop starts exactly at the first call it did not read. A minute earlier keeps that call either way; a call read
+ * twice is saved over itself.
+ */
+export const DATE_FROM_MARGIN_MS = 60_000
+
 const LARGEST_LIST = 4 * 1024 * 1024
 const LARGEST_ERROR = 64 * 1024
 const LARGEST_RECORDING = 2 * 1024 ** 3
@@ -37,11 +44,11 @@ const RETRY: RetryConfig = { retries: 4, baseDelayMs: 2_000, maxDelayMs: 15_000,
 const ABONENT = v.object({
   userId: v.string(),
   phone: v.string(),
-  firstName: v.optional(v.string()),
-  lastName: v.optional(v.string()),
-  email: v.optional(v.string()),
-  department: v.optional(v.string()),
-  extension: v.optional(v.string()),
+  firstName: v.nullish(v.string()),
+  lastName: v.nullish(v.string()),
+  email: v.nullish(v.string()),
+  department: v.nullish(v.string()),
+  extension: v.nullish(v.string()),
 })
 
 /**
@@ -51,7 +58,7 @@ const ABONENT = v.object({
 const CALL_RECORD = v.object({
   id: v.string(),
   externalId: v.string(),
-  callId: v.optional(v.string()),
+  callId: v.nullish(v.string()),
   phone: v.string(),
   direction: v.picklist(["INBOUND", "OUTBOUND"]),
   date: v.union([
@@ -64,12 +71,19 @@ const CALL_RECORD = v.object({
   ]),
   duration: v.pipe(v.number(), v.finite(), v.minValue(0)),
   fileSize: v.number(),
-  comment: v.optional(v.string()),
+  comment: v.nullish(v.string()),
   abonent: ABONENT,
 })
 
 export type CallRecord = v.InferOutput<typeof CALL_RECORD>
 export type Abonent = CallRecord["abonent"]
+
+/** A record this version cannot read: which one it is, and the names of the fields, never their values. */
+export interface UnreadRecord {
+  id: string
+  date: string
+  unread: string
+}
 
 export interface RecordsQuery {
   /** Records after this id. */
@@ -162,7 +176,9 @@ export const beelineApi = (
       answered({ status: response.status })
       return value
     } catch (error) {
-      if (isCliError(error) && !bounded.aborted) {
+      // From cli-base 3.9.0 a body that breaks or stalls is a CliError too; it is asked for again like any lost answer.
+      const lost = isCliError(error) && (error.code === "network_error" || error.code === "timeout")
+      if (isCliError(error) && !lost && !bounded.aborted) {
         answered({ status: response.status, error })
         throw error
       }
@@ -191,11 +207,11 @@ export const beelineApi = (
     }
   }
 
-  const records = async (query: RecordsQuery = {}): Promise<CallRecord[]> => {
+  const records = async (query: RecordsQuery = {}): Promise<(CallRecord | UnreadRecord)[]> => {
     const params = new URLSearchParams()
     if (query.after) params.set("id", query.after)
     if (query.userId) params.set("userId", query.userId)
-    if (query.from) params.set("dateFrom", query.from.toISOString())
+    if (query.from) params.set("dateFrom", new Date(query.from.getTime() - DATE_FROM_MARGIN_MS).toISOString())
     if (query.to) params.set("dateTo", query.to.toISOString())
     const search = params.toString()
     const body = await request(
@@ -206,26 +222,39 @@ export const beelineApi = (
       (response, bounded) => readJsonResponse(response, { maxBytes: LARGEST_LIST, signal: bounded }),
     )
     if (!Array.isArray(body)) throw new CliError("invalid_response", "Beeline answered records with something else")
-    return body.map((one, index) => {
+    const read = body.map((one, index) => {
       const checked = v.safeParse(CALL_RECORD, one)
       if (checked.success) return checked.output
       // Only the field names reach the message: the values are phone numbers and names.
       const fields = [...new Set(checked.issues.map((issue) => v.getDotPath(issue) ?? "record"))].join(", ")
-      throw new CliError(
-        "invalid_response",
-        `Beeline sent call record ${index + 1} of the page in another shape: ${fields}`,
-      )
+      const known = v.safeParse(v.object({ id: v.string(), date: v.optional(CALL_RECORD.entries.date) }), one)
+      if (!known.success)
+        throw new CliError(
+          "invalid_response",
+          `Beeline sent call record ${index + 1} of the page in another shape: ${fields}`,
+        )
+      const { id, date } = known.output
+      const unread = `Beeline sent this call record in another shape: ${fields}`
+      return { id, date: date === undefined ? "" : new Date(date).toISOString(), unread }
     })
+    // One odd record is that record's; a whole page of them is an API that changed.
+    const [first] = read
+    if (first && "unread" in first && read.every((one) => "unread" in one))
+      throw new CliError("invalid_response", first.unread)
+    return read
   }
 
   /** Every record from `from` on, following the id cursor until a short page. */
-  async function* allRecords(query: Omit<RecordsQuery, "after"> = {}): AsyncGenerator<CallRecord> {
+  async function* allRecords(query: Omit<RecordsQuery, "after"> = {}): AsyncGenerator<CallRecord | UnreadRecord> {
+    const asked = new Set<string>()
     let after: string | undefined
     for (;;) {
       const page = await records({ ...query, ...(after ? { after } : {}) })
       yield* page
       const last = page.at(-1)
       if (page.length < PAGE_SIZE || !last) return
+      if (asked.has(last.id)) throw new CliError("invalid_response", "Beeline sent the same page of call records again")
+      asked.add(last.id)
       after = last.id
     }
   }
@@ -237,6 +266,11 @@ export const beelineApi = (
     )
     if (bytes.byteLength === 0)
       throw new CliError("provider_error", "Beeline sent an empty recording", { reason: "recording.empty" })
+    // JSON or HTML with status 200; no capture shows which content type Beeline gives a recording, so the bytes tell.
+    if (/^\s*[{[<]/.test(new TextDecoder().decode(bytes.subarray(0, 64))))
+      throw new CliError("provider_error", "Beeline sent a message in place of the recording", {
+        reason: "recording.not-audio",
+      })
     return bytes
   }
 
