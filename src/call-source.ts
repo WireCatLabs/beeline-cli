@@ -1,5 +1,5 @@
 import { e164Of, type MeetingSource, type SourceMeeting, type SourceParticipant } from "@wirecat/cli-core"
-import type { BeelineApi, CallRecord } from "./beeline-api.js"
+import type { BeelineApi, CallRecord, UnreadRecord } from "./beeline-api.js"
 
 export const PROVIDER_NAME = "beeline"
 
@@ -56,6 +56,12 @@ const meetingOf = (record: CallRecord): SourceMeeting => ({
   },
 })
 
+const unreadMeeting = ({ id, date, unread }: UnreadRecord): SourceMeeting => ({
+  unreadable: unread,
+  series: null,
+  occurrence: { id, seriesId: id, title: null, startedAt: date, endedAt: null },
+})
+
 const participantsOf = (record: CallRecord): SourceParticipant[] => {
   const none = { joinedAt: null, leftAt: null, durationMs: null, sessions: null, metadata: {} }
   // The `phone:` id must be the same E.164 number the store keeps, or cli-core only proposes the CRM contact with that
@@ -100,6 +106,10 @@ export const callSource = (api: () => BeelineApi): MeetingSource => {
     meetings: async (since) => {
       const meetings = new Map<string, SourceMeeting>()
       for await (const record of api().allRecords({ from: new Date(since) })) {
+        if ("unread" in record) {
+          meetings.set(record.id, unreadMeeting(record))
+          continue
+        }
         seen.set(record.id, record)
         meetings.set(record.id, meetingOf(record))
       }

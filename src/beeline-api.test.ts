@@ -92,17 +92,24 @@ describe("record shape", () => {
     expect(second?.date).toBe(at)
   })
 
-  it("refuses a record in another shape and names only the fields, never their values", async () => {
-    const { fetch } = answering(() =>
-      Response.json([record(1), { ...record(2), direction: "SIDEWAYS", abonent: { phone: "70000000005" } }]),
-    )
-    const error = await caught(beelineApi(TOKEN, { fetch }).records())
+  it("hands over a record in another shape by its id and its fields, never their values", async () => {
+    const odd = { ...record(2), direction: "SIDEWAYS", abonent: { phone: "70000000005" } }
+    const { fetch } = answering(() => Response.json([record(1), odd]))
+    const [, unread] = await beelineApi(TOKEN, { fetch }).records()
 
-    expect(error.code).toBe("invalid_response")
-    expect(error.message).toContain("record 2")
-    expect(error.message).toContain("direction")
-    expect(error.message).not.toContain("SIDEWAYS")
-    expect(error.message).not.toContain("70000000005")
+    expect(unread).toMatchObject({ id: "2", date: new Date(record(2).date).toISOString() })
+    expect(JSON.stringify(unread)).toContain("direction")
+    expect(JSON.stringify(unread)).not.toMatch(/SIDEWAYS|70000000005/)
+  })
+
+  it("refuses a page where no record is in the known shape, or one has no id", async () => {
+    const odd = { ...record(1), direction: "SIDEWAYS" }
+    for (const page of [[odd], [record(1), { ...odd, id: null }]]) {
+      const error = await caught(beelineApi(TOKEN, { fetch: answering(() => Response.json(page)).fetch }).records())
+      expect(error.code).toBe("invalid_response")
+      expect(error.message).toContain("direction")
+      expect(error.message).not.toContain("SIDEWAYS")
+    }
   })
 })
 

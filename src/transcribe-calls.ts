@@ -9,6 +9,7 @@ import {
   type Pcm,
   type RunBudget,
   type TranscriptionEngine,
+  type TranscriptionRun,
   transcribeMeeting,
 } from "@wirecat/cli-core"
 import type { BeelineApi } from "./beeline-api.js"
@@ -69,6 +70,8 @@ export interface TranscribePorts {
   recognize: Recognize
   recognition: Recognition
   engine: Pick<TranscriptionEngine, "label" | "failure">
+  /** This run's hold on the profile, which remembers what failed and puts it last in the queue. */
+  run: Pick<TranscriptionRun, "queue" | "failed" | "transcribed">
   /** The folder a transcribed call's recording is kept in; without it the recording is dropped. */
   keepIn?: string
 }
@@ -93,13 +96,14 @@ const failure = (error: unknown): { reason: string; message: string } => {
   return { reason, message: found && !found.message.includes("{") ? found.message : FALLBACK }
 }
 
-/** Calls the query names that have no transcript yet, newest first; one that fails is reported and the rest go on. */
+/** Calls the query names that have no transcript yet, newest first, those that failed before last; a failure is reported. */
 export const transcribeCalls = async (ports: TranscribePorts, options: TranscribeOptions): Promise<TranscribeRun> => {
   const { store, accountId } = ports
   const calls = (await store.meetings({ accountId, query: options.query })).sort(
     (a, b) => (b.startedAt ?? 0) - (a.startedAt ?? 0),
   )
-  const pending: typeof calls = []
+  const waiting: typeof calls = []
+  let pending = waiting
   const report: TranscribeReport = { transcribed: 0, audio_ms: 0, failed: [], remaining: 0, stopped: false }
   const run: TranscribeRun = { report, transcribed: [], left: [] }
   const stopAt = (index: number, stopped = true, end = pending.length) => {
@@ -122,8 +126,9 @@ export const transcribeCalls = async (ports: TranscribePorts, options: Transcrib
     // The decoder refuses audio over an hour, so downloading one would fail on every run.
     if ((call.durationMs ?? 0) > LONGEST_CALL_MS)
       report.failed.push(failed(call.id, "recording.too-long", "the call is longer than 60 minutes"))
-    else pending.push(call)
+    else waiting.push(call)
   }
+  pending = ports.run.queue(waiting)
   for (const [index, call] of pending.entries()) {
     const spent = index >= options.limit
     // The deadline cuts a call it catches halfway and the whole answer with it, so a call that would not end in time
@@ -141,6 +146,7 @@ export const transcribeCalls = async (ports: TranscribePorts, options: Transcrib
       const details = ports.keepIn ? await store.meeting(call.id) : null
       if (ports.keepIn && details) await keepRecording(store, details, bytes, ports.keepIn, now)
       await transcribeMeeting(source, store, { accountId, externalId: call.externalId, now }, { apply: true })
+      ports.run.transcribed(call.externalId)
       report.transcribed++
       run.transcribed.push(call.id)
       report.audio_ms += call.durationMs ?? 0
@@ -158,7 +164,8 @@ export const transcribeCalls = async (ports: TranscribePorts, options: Transcrib
       report.failed.push(failed(call.id, reason, message, known?.fix ?? null))
       options.progress?.(`${index + 1}/${Math.min(pending.length, options.limit)} meeting ${call.id} failed: ${reason}`)
       // The same cause would refuse every call after it, each after its own retries.
-      if (known?.stopsRun) {
+      if (!known?.stopsRun) ports.run.failed(call.externalId)
+      else {
         stopAt(index + 1, true, Math.min(pending.length, options.limit))
         options.progress?.(`stopped: ${message}`)
         break

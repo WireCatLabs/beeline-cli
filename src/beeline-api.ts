@@ -71,6 +71,13 @@ const CALL_RECORD = v.object({
 export type CallRecord = v.InferOutput<typeof CALL_RECORD>
 export type Abonent = CallRecord["abonent"]
 
+/** A record this version cannot read: which one it is, and the names of the fields, never their values. */
+export interface UnreadRecord {
+  id: string
+  date: string
+  unread: string
+}
+
 export interface RecordsQuery {
   /** Records after this id. */
   after?: string
@@ -191,7 +198,7 @@ export const beelineApi = (
     }
   }
 
-  const records = async (query: RecordsQuery = {}): Promise<CallRecord[]> => {
+  const records = async (query: RecordsQuery = {}): Promise<(CallRecord | UnreadRecord)[]> => {
     const params = new URLSearchParams()
     if (query.after) params.set("id", query.after)
     if (query.userId) params.set("userId", query.userId)
@@ -206,20 +213,30 @@ export const beelineApi = (
       (response, bounded) => readJsonResponse(response, { maxBytes: LARGEST_LIST, signal: bounded }),
     )
     if (!Array.isArray(body)) throw new CliError("invalid_response", "Beeline answered records with something else")
-    return body.map((one, index) => {
+    const read = body.map((one, index) => {
       const checked = v.safeParse(CALL_RECORD, one)
       if (checked.success) return checked.output
       // Only the field names reach the message: the values are phone numbers and names.
       const fields = [...new Set(checked.issues.map((issue) => v.getDotPath(issue) ?? "record"))].join(", ")
-      throw new CliError(
-        "invalid_response",
-        `Beeline sent call record ${index + 1} of the page in another shape: ${fields}`,
-      )
+      const known = v.safeParse(v.object({ id: v.string(), date: v.optional(CALL_RECORD.entries.date) }), one)
+      if (!known.success)
+        throw new CliError(
+          "invalid_response",
+          `Beeline sent call record ${index + 1} of the page in another shape: ${fields}`,
+        )
+      const { id, date } = known.output
+      const unread = `Beeline sent this call record in another shape: ${fields}`
+      return { id, date: date === undefined ? "" : new Date(date).toISOString(), unread }
     })
+    // One odd record is that record's; a whole page of them is an API that changed.
+    const [first] = read
+    if (first && "unread" in first && read.every((one) => "unread" in one))
+      throw new CliError("invalid_response", first.unread)
+    return read
   }
 
   /** Every record from `from` on, following the id cursor until a short page. */
-  async function* allRecords(query: Omit<RecordsQuery, "after"> = {}): AsyncGenerator<CallRecord> {
+  async function* allRecords(query: Omit<RecordsQuery, "after"> = {}): AsyncGenerator<CallRecord | UnreadRecord> {
     const asked = new Set<string>()
     let after: string | undefined
     for (;;) {

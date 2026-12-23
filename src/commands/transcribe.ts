@@ -156,7 +156,7 @@ export const transcribeCommand = (deps: TranscribeDeps): Command => {
     .addHelpText(
       "after",
       `\nChannel 0 of a recording is the manager, channel 1 the client. The calls the query names that have no ` +
-        `transcript yet, newest first, at most --max-meetings of them; without a query, ${DEFAULT_QUERY}. A call ` +
+        `transcript yet, newest first and those that failed before last, at most --max-meetings of them; without a query, ${DEFAULT_QUERY}. A call ` +
         `that fails is listed with what to do, and the rest go on; a refused key, no credit left or a service out of ` +
         `reach stops the run. So does a run near its time limit (--timeout; 15 minutes in a terminal by default): it ` +
         `starts no call that would not end in time, keeps every transcript it finished, and its next step runs the ` +
@@ -203,37 +203,46 @@ export const transcribeCommand = (deps: TranscribeDeps): Command => {
     const keep = fromFile<boolean>(context.settings, KEEP_RECORDINGS, true).value !== false
     // Unbounded: run() already stops this cooperative command at its deadline by its signal, and it answers with what
     // it finished; the run's own deadline would throw that answer away instead.
-    const run = await context.run(
-      () =>
-        transcribeCalls(
-          {
-            store: deps.store(),
-            accountId: deps.accountId(),
-            api: deps.api(),
-            decode: async (bytes) => {
-              const { channels, mixed } = await speech.decodeChannels(bytes)
-              if (mixed || channels.length !== 2)
-                throw new CliError("invalid_response", "the recording is not two separate channels", {
-                  reason: "recording.not-stereo",
-                })
-              return channels
+    const held = await core.transcriptionRun({
+      app: IDENTITY,
+      profile: context.settings.profile,
+      env,
+      ...(signal ? { signal } : {}),
+    })
+    const run = await context
+      .run(
+        () =>
+          transcribeCalls(
+            {
+              store: deps.store(),
+              accountId: deps.accountId(),
+              api: deps.api(),
+              decode: async (bytes) => {
+                const { channels, mixed } = await speech.decodeChannels(bytes)
+                if (mixed || channels.length !== 2)
+                  throw new CliError("invalid_response", "the recording is not two separate channels", {
+                    reason: "recording.not-stereo",
+                  })
+                return channels
+              },
+              recognize: (pcm) => engine.recognize(pcm),
+              recognition: engine.recognition,
+              engine,
+              run: held,
+              ...(keep ? { keepIn: recordingsFolder(env, context.settings.profile) } : {}),
             },
-            recognize: (pcm) => engine.recognize(pcm),
-            recognition: engine.recognition,
-            engine,
-            ...(keep ? { keepIn: recordingsFolder(env, context.settings.profile) } : {}),
-          },
-          {
-            query,
-            limit,
-            ...(replace ? { replace } : {}),
-            progress: deps.progress,
-            ...(signal ? { signal } : {}),
-            budget,
-          },
-        ),
-      { unbounded: true },
-    )
+            {
+              query,
+              limit,
+              ...(replace ? { replace } : {}),
+              progress: deps.progress,
+              ...(signal ? { signal } : {}),
+              budget,
+            },
+          ),
+        { unbounded: true },
+      )
+      .finally(held.end)
     const { report } = run
     const timeLimit = !outer?.aborted && (cut?.aborted === true || budget.stopped !== null)
     // A time limit that let no call finish would stop the same way again: no step, so an agent does not loop on it.

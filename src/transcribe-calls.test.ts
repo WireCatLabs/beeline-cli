@@ -86,6 +86,7 @@ it("transcribes calls without a transcript, reports a failed one and leaves the 
       recognize: async (pcm: Pcm) => PIECES[pcm.samples[0] ?? 0] ?? [],
       recognition: { engine: "sherpa-onnx", model: "gigaam-v3" },
       engine: { label: "the local model gigaam-v3", failure: () => undefined },
+      run: { queue: <T>(calls: readonly T[]) => [...calls], failed: () => {}, transcribed: () => {} },
     }
 
     const stopped = await transcribeCalls(ports, {
