@@ -265,7 +265,9 @@ export const meetingsMount = () => {
         // A store's close indexes for 1 s only, and a search never indexes: what a big sync saved would wait.
         if (opened && action && INDEXED_AFTER.has(pathOf(action).join(" "))) {
           const signal = environmentOf(action).signal
-          await opened.store.searchIndex.upkeep({ until: () => signal?.aborted === true }).catch(() => undefined)
+          await opened.store.searchIndex.upkeep({ until: () => signal?.aborted === true }).catch(() => {
+            // The calls are saved; what is not indexed now is indexed by a later command.
+          })
         }
         await opened?.close()
         for (const answer of answers.splice(0)) answer()
