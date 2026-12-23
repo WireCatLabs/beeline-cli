@@ -145,6 +145,15 @@ it("session start keeps a token only after Beeline accepts it, and session end f
   expect(JSON.parse((await ran(["work", "session", "status", "--json"], { keyring })).out).item.state).toBe("missing")
 })
 
+it("session end fails on a locked keyring, which may still hold the token", async () => {
+  const dead = (): never => {
+    throw new Error("keyring locked")
+  }
+  const ended = await ran(["locked", "session", "end", "--json"], { keyring: { get: dead, set: dead, delete: dead } })
+  expect(ended.code).toBe(12)
+  expect(JSON.parse(ended.err).error).toMatchObject({ reason: "credentials.unreachable" })
+})
+
 it("session start --credential-storage file keeps the token out of the keyring", async () => {
   const keyring = memoryKeyring()
   beeline(() => Response.json([]))
