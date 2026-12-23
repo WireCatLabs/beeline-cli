@@ -61,9 +61,28 @@ describe("records", () => {
     expect(calls[0]?.headers.get("X-MPBX-API-AUTH-TOKEN")).toBe(TOKEN)
     expect(calls[0]?.redirect).toBe("error")
   })
+
+  it("stops with an error when Beeline sends the same full page again", async () => {
+    const page = Array.from({ length: PAGE_SIZE }, (_, i) => record(i + 1))
+    const { fetch, calls } = answering(() => {
+      if (calls.length > 5) throw new Error("asked for ever")
+      return Response.json(page)
+    })
+    const reading = (async () => {
+      for await (const _ of beelineApi(TOKEN, { fetch }).allRecords());
+    })()
+    expect((await caught(reading)).message).toBe("Beeline sent the same page of call records again")
+    expect(calls).toHaveLength(2)
+  })
 })
 
 describe("record shape", () => {
+  it("takes null for a field a record may leave out", async () => {
+    const abonent = { ...record(1).abonent, lastName: null, email: null, department: null, extension: null }
+    const { fetch } = answering(() => Response.json([{ ...record(1), callId: null, comment: null, abonent }]))
+    expect(await beelineApi(TOKEN, { fetch }).records()).toHaveLength(1)
+  })
+
   it("takes a date as epoch milliseconds or as an ISO time", async () => {
     const at = Date.UTC(2026, 9, 20, 10)
     const { fetch } = answering(() => Response.json([record(1), { ...record(2), date: new Date(at).toISOString() }]))
@@ -73,17 +92,24 @@ describe("record shape", () => {
     expect(second?.date).toBe(at)
   })
 
-  it("refuses a record in another shape and names only the fields, never their values", async () => {
-    const { fetch } = answering(() =>
-      Response.json([record(1), { ...record(2), direction: "SIDEWAYS", abonent: { phone: "70000000005" } }]),
-    )
-    const error = await caught(beelineApi(TOKEN, { fetch }).records())
+  it("hands over a record in another shape by its id and its fields, never their values", async () => {
+    const odd = { ...record(2), direction: "SIDEWAYS", abonent: { phone: "70000000005" } }
+    const { fetch } = answering(() => Response.json([record(1), odd]))
+    const [, unread] = await beelineApi(TOKEN, { fetch }).records()
 
-    expect(error.code).toBe("invalid_response")
-    expect(error.message).toContain("record 2")
-    expect(error.message).toContain("direction")
-    expect(error.message).not.toContain("SIDEWAYS")
-    expect(error.message).not.toContain("70000000005")
+    expect(unread).toMatchObject({ id: "2", date: new Date(record(2).date).toISOString() })
+    expect(JSON.stringify(unread)).toContain("direction")
+    expect(JSON.stringify(unread)).not.toMatch(/SIDEWAYS|70000000005/)
+  })
+
+  it("refuses a page where no record is in the known shape, or one has no id", async () => {
+    const odd = { ...record(1), direction: "SIDEWAYS" }
+    for (const page of [[odd], [record(1), { ...odd, id: null }]]) {
+      const error = await caught(beelineApi(TOKEN, { fetch: answering(() => Response.json(page)).fetch }).records())
+      expect(error.code).toBe("invalid_response")
+      expect(error.message).toContain("direction")
+      expect(error.message).not.toContain("SIDEWAYS")
+    }
   })
 })
 

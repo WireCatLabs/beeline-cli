@@ -5,6 +5,7 @@ import { Command } from "commander"
 import { PROVIDER_NAME } from "../call-source.js"
 import { configuration } from "../config.js"
 import { IDENTITY } from "../identity.js"
+import { recordingsFolder } from "../recordings.js"
 
 const removal: AccountRemoval = {
   // Beeline's API cannot revoke a token; only the Beeline cabinet deletes it.
@@ -12,6 +13,7 @@ const removal: AccountRemoval = {
     revoked: null,
     removed: [`the Beeline API token of ${profile} (the token itself stays valid in Beeline)`],
   }),
+  dataFiles: (profile, { env }) => [recordingsFolder(env, profile)],
   secrets: (profile, { env, keyring }) => [
     {
       credentials: {
