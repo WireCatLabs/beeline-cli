@@ -169,7 +169,9 @@ export const beelineApi = (
       answered({ status: response.status })
       return value
     } catch (error) {
-      if (isCliError(error) && !bounded.aborted) {
+      // From cli-base 3.9.0 a body that breaks or stalls is a CliError too; it is asked for again like any lost answer.
+      const lost = isCliError(error) && (error.code === "network_error" || error.code === "timeout")
+      if (isCliError(error) && !lost && !bounded.aborted) {
         answered({ status: response.status, error })
         throw error
       }

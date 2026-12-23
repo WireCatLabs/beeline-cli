@@ -317,7 +317,8 @@ it("a sync stopped by its budget keeps what it saved, says how to go on, and the
   expect(resumed.code, resumed.err).toBe(0)
   expect(JSON.parse(resumed.out).item).not.toHaveProperty("stopped")
   const asked = new URL(fetch.mock.calls[0]?.[0] as string)
-  expect(asked.searchParams.get("dateFrom")).toBe(new Date(record(52).date - 3 * 3_600_000).toISOString())
+  // From the first call it did not reach, with no look-back before it: that would meet the same calls and stop again.
+  expect(asked.searchParams.get("dateFrom")).toBe(new Date(record(52).date).toISOString())
   const listed = JSON.parse((await ran(["partial", "meetings", "list", "--json"])).out).items
   expect(listed).toHaveLength(3)
 })
